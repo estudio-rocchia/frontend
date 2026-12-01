@@ -459,7 +459,12 @@ export function ClientesView() {
                           onMouseEnter={() => prefetchCliente(row.id)}
                         >
                           <TableCell>
-                            <span className="text-[13px] font-semibold text-text-primary">{row.nombre}</span>
+                            <div className="flex flex-col gap-0.5">
+                              <span className="text-[13px] font-semibold text-text-primary">{row.nombre}</span>
+                              {row.fichaIncompleta ? (
+                                <span className="text-[11px] text-warning">Ficha incompleta</span>
+                              ) : null}
+                            </div>
                           </TableCell>
                           <TableCell>
                             <span className="text-[13px] text-text-primary">{row.documento}</span>

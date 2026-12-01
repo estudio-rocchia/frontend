@@ -42,6 +42,7 @@ const EditarClienteModal = dynamic(
 );
 import { ButtonOutline, ButtonPrimary } from "@/components/ui/Button";
 import { ClienteResumenSection } from "@/components/clientes/ClienteResumenSection";
+import { FichaIncompletaBanner } from "@/components/clientes/FichaIncompletaBanner";
 import { PersonaFichaCard } from "@/components/clientes/PersonaFichaCard";
 import { PageHeaderSkeleton, Skeleton } from "@/components/ui/Skeleton";
 import { useAuth } from "@/context/auth-context";
@@ -375,6 +376,8 @@ export function ClienteFichaView() {
           ) : null
         }
       />
+
+      <FichaIncompletaBanner persona={persona} onCompletar={() => setEditOpen(true)} />
 
       {editOpen && token && persona ? (
         <EditarClienteModal

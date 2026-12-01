@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
+import { ExpedienteClientesEditor } from "@/components/juridico/ExpedienteClientesEditor";
 import { EmptyState, EstadoBadge, Notice, OfficialLink, plazoRelativo, ramaLabel } from "@/components/juridico/juridico-ui";
 import { ButtonOutline, ButtonPrimary, buttonOutlineClass } from "@/components/ui/Button";
+import { personaFichaIncompleta } from "@/lib/clientes/persona-completeness";
 import { Card } from "@/components/ui/Card";
 import { EnumSelect } from "@/components/ui/EnumSelect";
 import { ListProgressBar } from "@/components/ui/ListProgressBar";
@@ -16,7 +18,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SearchField } from "@/components/ui/SearchField";
 import { useListRefreshTransition } from "@/lib/ui/use-list-refresh-transition";
 import { useAuth } from "@/context/auth-context";
-import { ApiError, createExpediente, fetchExpedientes, fetchJuridicoResumen, fetchPersonas, fetchPlantillas } from "@/lib/api";
+import { ApiError, createExpediente, fetchExpedientes, fetchJuridicoResumen, fetchPlantillas } from "@/lib/api";
 import type { PersonaRecord } from "@/lib/api/types";
 import { formatDateDisplay, personaDisplayName } from "@/lib/format";
 import {
@@ -57,10 +59,8 @@ export function JuridicoView() {
   const [ramaFilter, setRamaFilter] = useState<RamaExpediente | "todas">("todas");
   const [ramaDetalleFilter, setRamaDetalleFilter] = useState<string | null>(null);
   const [estadoFilter, setEstadoFilter] = useState<EstadoExpediente | "">("");
-  const [personaQuery, setPersonaQuery] = useState("");
-  const [debouncedPersonaQuery, setDebouncedPersonaQuery] = useState("");
-  const [personas, setPersonas] = useState<PersonaRecord[]>([]);
-  const [selectedPersona, setSelectedPersona] = useState<PersonaRecord | null>(null);
+  const [selectedClientes, setSelectedClientes] = useState<PersonaRecord[]>([]);
+  const [principalId, setPrincipalId] = useState<number | null>(null);
   const [rama, setRama] = useState<RamaExpediente>("sucesion");
   const [ramaDetalle, setRamaDetalle] = useState("");
   const [ramaLibre, setRamaLibre] = useState(false);
@@ -110,28 +110,7 @@ export function JuridicoView() {
     void load();
   }, [load]);
 
-  useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedPersonaQuery(personaQuery), 300);
-    return () => window.clearTimeout(timer);
-  }, [personaQuery]);
 
-  useEffect(() => {
-    if (!token || debouncedPersonaQuery.trim().length < 2 || selectedPersona) {
-      setPersonas([]);
-      return;
-    }
-    let active = true;
-    void fetchPersonas(token, { q: debouncedPersonaQuery.trim(), limit: 8 })
-      .then((page) => {
-        if (active) setPersonas(page.items);
-      })
-      .catch(() => {
-        if (active) setPersonas([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, [token, debouncedPersonaQuery, selectedPersona]);
 
   function elegirFiltro(next: RamaExpediente | "todas", detalle: string | null = null) {
     setRamaFilter(next);
@@ -207,11 +186,13 @@ export function JuridicoView() {
     if (saving) return;
     setCreating(false);
     setFormError(null);
+    setSelectedClientes([]);
+    setPrincipalId(null);
   }
 
   async function handleCreate() {
-    if (!token || !selectedPersona) {
-      setFormError("Elegí la persona que consulta");
+    if (!token || selectedClientes.length === 0 || !principalId) {
+      setFormError("Agregá al menos un cliente");
       return;
     }
     if (rama === "otra" && !ramaDetalle.trim()) {
@@ -222,7 +203,8 @@ export function JuridicoView() {
     setFormError(null);
     try {
       const created = await createExpediente(token, {
-        personaId: selectedPersona.id,
+        personaIds: selectedClientes.map((item) => item.id),
+        personaPrincipalId: principalId,
         rama,
         ramaDetalle: rama === "otra" ? ramaDetalle.trim() : null,
         caratula: caratula.trim() || null,
@@ -458,7 +440,7 @@ export function JuridicoView() {
             <ButtonOutline className="w-full md:w-auto" onClick={closeCreate} disabled={saving}>
               Cancelar
             </ButtonOutline>
-            <ButtonPrimary className="w-full md:w-auto" onClick={() => void handleCreate()} disabled={saving || !selectedPersona}>
+            <ButtonPrimary className="w-full md:w-auto" onClick={() => void handleCreate()} disabled={saving || selectedClientes.length === 0 || !principalId}>
               {saving ? "Abriendo…" : "Abrir expediente"}
             </ButtonPrimary>
           </>
@@ -466,66 +448,19 @@ export function JuridicoView() {
       >
         <div className="flex flex-col gap-4">
           {formError ? <Notice tone="danger">{formError}</Notice> : null}
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-semibold text-text-secondary">Cliente</span>
-            {selectedPersona ? (
-              <div className="flex items-center justify-between gap-3 rounded-sm border border-primary bg-primary-soft px-3 py-2.5">
-                <span className="text-sm font-semibold text-primary">
-                  {personaDisplayName(selectedPersona)}
-                  {selectedPersona.numeroDocumento ? ` · ${selectedPersona.numeroDocumento}` : ""}
-                </span>
-                <button
-                  type="button"
-                  className={`text-xs font-semibold text-primary ${interactiveFocusClass}`}
-                  onClick={() => {
-                    setSelectedPersona(null);
-                    setPersonaQuery("");
-                  }}
-                >
-                  Cambiar
-                </button>
-              </div>
-            ) : (
-              <input
-                value={personaQuery}
-                onChange={(event) => setPersonaQuery(event.target.value)}
-                placeholder="Nombre o DNI"
-                className={`${formInputClass} w-full`}
-                autoFocus
-              />
-            )}
-            {!selectedPersona && personaQuery.trim().length === 1 ? (
-              <span className="text-xs text-text-secondary">Escribí al menos 2 letras.</span>
-            ) : null}
-            {!selectedPersona && personaQuery.trim().length >= 2 && personaQuery.trim() !== debouncedPersonaQuery.trim() ? (
-              <span className="text-xs text-text-secondary" role="status">
-                Buscando clientes…
-              </span>
-            ) : null}
-          </label>
-          {!selectedPersona && personas.length > 0 ? (
-            <ul className="overflow-hidden rounded-sm border border-border">
-              {personas.map((persona) => (
-                <li key={persona.id} className="border-b border-border last:border-0">
-                  <button
-                    type="button"
-                    className={`min-h-11 w-full px-3 py-2.5 text-left text-sm text-text-primary hover:bg-bg-page ${interactiveFocusClass}`}
-                    onClick={() => {
-                      setSelectedPersona(persona);
-                      setPersonas([]);
-                    }}
-                  >
-                    {personaDisplayName(persona)}
-                    {persona.numeroDocumento ? ` · ${persona.numeroDocumento}` : ""}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {!selectedPersona && debouncedPersonaQuery.trim().length >= 2 && personaQuery.trim() === debouncedPersonaQuery.trim() && personas.length === 0 ? (
-            <p className="text-xs text-text-secondary">
-              No hay clientes con ese dato. Cargalo primero en Clientes.
-            </p>
+          <ExpedienteClientesEditor
+            token={token ?? ""}
+            clientes={selectedClientes}
+            principalId={principalId}
+            onChange={(nextClientes, nextPrincipal) => {
+              setSelectedClientes(nextClientes);
+              setPrincipalId(nextPrincipal);
+            }}
+            onAuthError={logout}
+            emptyHint="Agregá al menos un cliente para abrir el expediente."
+          />
+          {selectedClientes.some((persona) => personaFichaIncompleta(persona)) ? (
+            <p className="text-xs text-warning">Uno o más clientes tienen datos pendientes. Podés completarlos después.</p>
           ) : null}
 
           <EnumSelect

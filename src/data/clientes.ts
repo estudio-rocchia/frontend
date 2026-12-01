@@ -32,6 +32,7 @@ export interface ClienteRow {
   esPropietario: boolean;
   enMora: boolean;
   porcentajeAdministracion: string | null;
+  fichaIncompleta: boolean;
 }
 
 export const clienteFilters: { id: ClienteFilterId; label: string }[] = [

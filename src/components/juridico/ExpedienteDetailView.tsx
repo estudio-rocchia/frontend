@@ -4,7 +4,9 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ArrowLeft, CircleCheck, Eye, Plus, RotateCcw, Trash2 } from "lucide-react";
 
+import { FichasIncompletasBanner } from "@/components/clientes/FichaIncompletaBanner";
 import { PersonaFichaCard } from "@/components/clientes/PersonaFichaCard";
+import { ExpedienteClientesSection } from "@/components/juridico/ExpedienteClientesSection";
 import { FichaSucesionForm } from "@/components/juridico/FichaSucesionForm";
 import { EstadoBadge, Field, Notice, OfficialLink, RpiBadge, editSurfaceClass, plazoRelativo, ramaLabel, useTimedNotice } from "@/components/juridico/juridico-ui";
 import { ButtonDanger, ButtonOutline, ButtonPrimary } from "@/components/ui/Button";
@@ -24,6 +26,7 @@ import {
   fetchExpediente,
   saveFichaSucesion,
   updateExpediente,
+  updateExpedienteClientes,
   updatePlazoExpediente,
   updateTramiteRpi,
 } from "@/lib/api";
@@ -38,6 +41,7 @@ import {
   expedienteTitulo,
   type EstadoExpediente,
   type EstadoTramiteRpi,
+  type ExpedienteCliente,
   type ExpedienteDetail,
   type HijoExpediente,
   type FichaSucesion,
@@ -71,10 +75,18 @@ export function ExpedienteDetailView() {
   const [numeroTramite, setNumeroTramite] = useState("");
   const [escribano, setEscribano] = useState("");
   const [inmuebleTramiteId, setInmuebleTramiteId] = useState<number | "">("");
+  const [editClientes, setEditClientes] = useState(false);
+  const [draftClientes, setDraftClientes] = useState<ExpedienteCliente[]>([]);
+  const [draftPrincipalId, setDraftPrincipalId] = useState<number | null>(null);
 
   const apply = useCallback((next: ExpedienteDetail) => {
     setExpediente(next);
     setFicha(next.ficha ?? emptyFichaSucesion());
+    const clientes = next.clientes?.length
+      ? next.clientes
+      : [{ personaId: next.personaId, esPrincipal: true, persona: next.persona }];
+    setDraftClientes(clientes);
+    setDraftPrincipalId(clientes.find((item) => item.esPrincipal)?.personaId ?? next.personaId);
   }, []);
 
   const load = useCallback(async () => {
@@ -224,6 +236,57 @@ export function ExpedienteDetailView() {
             Eliminar expediente
           </ButtonDanger>
         }
+      />
+
+
+      <FichasIncompletasBanner
+        items={(expediente.clientes?.length
+          ? expediente.clientes
+          : [{ personaId: expediente.personaId, esPrincipal: true, persona: expediente.persona }]
+        ).map((item) => ({
+          persona: item.persona,
+          personaId: item.personaId,
+          nombre: personaDisplayName(item.persona),
+        }))}
+      />
+
+      <ExpedienteClientesSection
+        expediente={expediente}
+        draftClientes={draftClientes}
+        draftPrincipalId={draftPrincipalId}
+        editClientes={editClientes}
+        token={token}
+        saving={saving}
+        onToggleEdit={() => {
+          if (editClientes) {
+            apply(expediente);
+            setEditClientes(false);
+          } else {
+            setEditClientes(true);
+          }
+        }}
+        onDraftChange={(next, principal) => {
+          setDraftClientes(next);
+          setDraftPrincipalId(principal);
+        }}
+        onSave={() => {
+          if (!token || !draftPrincipalId) return;
+          setSaving(true);
+          void updateExpedienteClientes(token, expedienteId, {
+            personaIds: draftClientes.map((item) => item.personaId),
+            personaPrincipalId: draftPrincipalId,
+          })
+            .then(apply)
+            .then(() => {
+              setEditClientes(false);
+              setNotice("Clientes actualizados");
+            })
+            .catch((err) => {
+              setError(err instanceof ApiError ? err.message : "No se pudieron actualizar los clientes");
+            })
+            .finally(() => setSaving(false));
+        }}
+        onAuthError={logout}
       />
 
       <Modal

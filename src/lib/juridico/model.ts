@@ -181,9 +181,16 @@ export interface RecordatorioPlazo {
   personaApellido: string | null;
 }
 
+export interface ExpedienteCliente {
+  personaId: number;
+  esPrincipal: boolean;
+  persona: PersonaJuridico;
+}
+
 export interface ExpedienteDetail {
   id: number;
   personaId: number;
+  clientes: ExpedienteCliente[];
   rama: RamaExpediente;
   ramaDetalle: string | null;
   numero: string | null;

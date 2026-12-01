@@ -30,7 +30,7 @@ type FieldErrors = {
 function validateFields(usernameOrEmail: string, password: string): FieldErrors {
   const errors: FieldErrors = {};
   if (!usernameOrEmail.trim()) {
-    errors.usernameOrEmail = "Ingresá tu email o nombre de usuario.";
+    errors.usernameOrEmail = "Ingresá tu nombre de usuario.";
   }
   if (!password) {
     errors.password = "Ingresá tu contraseña.";
@@ -105,7 +105,7 @@ export default function LoginPage() {
     <LoginShell asForm onSubmit={handleSubmit} shakeSignal={shakeSignal}>
       <div className="mt-7 flex flex-col gap-5">
         <label className="flex flex-col gap-2">
-          <span className="text-sm font-semibold text-text-primary">Email o usuario</span>
+          <span className="text-sm font-semibold text-text-primary">Usuario</span>
           <div className="relative">
             <UserRound className={loginInputIconClass} aria-hidden />
             <input
@@ -125,7 +125,7 @@ export default function LoginPage() {
               aria-describedby={describedBy(
                 fieldErrors.usernameOrEmail ? "login-username-error" : loginError && errorId,
               )}
-              placeholder="email o nombre de usuario"
+              placeholder="nombre de usuario"
               className={loginInputClass(Boolean(fieldErrors.usernameOrEmail || authFailed), {
                 leadingIcon: true,
               })}

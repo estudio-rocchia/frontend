@@ -1587,7 +1587,9 @@ export function fetchExpediente(token: string, id: number) {
 export function createExpediente(
   token: string,
   body: {
-    personaId: number;
+    personaId?: number;
+    personaIds?: number[];
+    personaPrincipalId?: number;
     rama: RamaExpediente;
     ramaDetalle?: string | null;
     numero?: string | null;
@@ -1600,6 +1602,19 @@ export function createExpediente(
 ) {
   return apiRequest<ExpedienteDetail>("/expedientes", {
     method: "POST",
+    token,
+    body: JSON.stringify(body),
+  });
+}
+
+
+export function updateExpedienteClientes(
+  token: string,
+  id: number,
+  body: { personaIds: number[]; personaPrincipalId: number },
+) {
+  return apiRequest<ExpedienteDetail>(`/expedientes/${id}/clientes`, {
+    method: "PUT",
     token,
     body: JSON.stringify(body),
   });
