@@ -195,7 +195,7 @@ export function CrearClienteModal({
             <FormField label="Apellido" value={apellido} onChange={setApellido} placeholder="Ej. Rossi" />
             {modo === "completo" ? (
               <>
-                <FormField label="DNI" value={dni} onChange={setDni} placeholder="28.456.901" />
+                <FormField label="DNI (opcional)" value={dni} onChange={setDni} placeholder="28.456.901" />
                 <FormField label="CUIL (opcional)" value={cuil} onChange={setCuil} placeholder="27-28456901-3" />
               </>
             ) : null}
@@ -204,20 +204,20 @@ export function CrearClienteModal({
           {modo === "completo" ? (
             <>
               <div className="flex flex-col gap-2">
-                <span className="text-[11px] font-semibold text-text-secondary">Estado civil</span>
+                <span className="text-[11px] font-semibold text-text-secondary">Estado civil (opcional)</span>
                 <ChipToggle options={estadoCivilOptions} value={estadoCivil} onChange={setEstadoCivil} />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
-                  label="Correo electrónico"
+                  label="Correo electrónico (opcional)"
                   value={email}
                   onChange={setEmail}
                   placeholder="nombre@email.com"
                   type="email"
                 />
                 <FormField
-                  label="Número de teléfono"
+                  label="Número de teléfono (opcional)"
                   value={telefono}
                   onChange={setTelefono}
                   placeholder="+54 11 4455-8899"
@@ -240,7 +240,7 @@ export function CrearClienteModal({
               />
             </FormSection>
 
-            <FormSection title="Vínculos iniciales" description="Opcional — áreas del estudio vinculadas al alta">
+            <FormSection title="Vínculos iniciales (opcional)" description="Áreas del estudio vinculadas al alta">
               <div className="flex flex-wrap gap-2">
                 {vinculoOptions.map((option) => {
                   const selected = vinculos.includes(option);
