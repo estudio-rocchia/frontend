@@ -3,6 +3,7 @@ import type { ClienteFilterId, ClienteRow, ClienteVinculoBadge } from "@/data/cl
 import type { PersonaVinculoFilter } from "@/lib/api";
 import type { ClientesKpis, InquilinosContext, PersonaRecord, PersonaVinculos } from "@/lib/api/types";
 import { personaDisplayName } from "@/lib/format";
+import { personaFichaIncompleta } from "@/lib/clientes/persona-completeness";
 
 export interface ClientesContext {
   inquilinoIds: Set<number>;
@@ -151,6 +152,7 @@ export function mapPersonaToClienteRow(
     esPropietario: vinculos.propietario,
     enMora: vinculos.moroso,
     porcentajeAdministracion: persona.porcentajeAdministracion ?? null,
+    fichaIncompleta: personaFichaIncompleta(persona),
   };
 }
 

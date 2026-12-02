@@ -27,9 +27,11 @@ type CrearClienteModalProps = {
   token: string;
   onCreated: (persona: PersonaRecord) => void;
   onAuthError: () => void;
+  modo?: "completo" | "rapido";
+  vinculoDefault?: string;
 };
 
-function emptyFormState() {
+function emptyFormState(vinculo = "Inmobiliaria") {
   return {
     nombre: "",
     apellido: "",
@@ -39,7 +41,7 @@ function emptyFormState() {
     email: "",
     telefono: "",
     direccion: emptyPersonaDireccion(),
-    vinculos: ["Inmobiliaria"] as string[],
+    vinculos: [vinculo] as string[],
   };
 }
 
@@ -49,6 +51,8 @@ export function CrearClienteModal({
   token,
   onCreated,
   onAuthError,
+  modo = "completo",
+  vinculoDefault = "Inmobiliaria",
 }: CrearClienteModalProps) {
   const [nombre, setNombre] = useState("");
   const [apellido, setApellido] = useState("");
@@ -66,7 +70,7 @@ export function CrearClienteModal({
 
   useEffect(() => {
     if (!open) return;
-    const empty = emptyFormState();
+    const empty = emptyFormState(vinculoDefault);
     setNombre(empty.nombre);
     setApellido(empty.apellido);
     setDni(empty.dni);
@@ -80,7 +84,7 @@ export function CrearClienteModal({
   }, [open]);
 
   useEffect(() => {
-    if (!open || !token) return;
+    if (!open || !token || modo === "rapido") return;
     let cancelled = false;
     setLoadingLocalidades(true);
     void fetchLocalidades(token)
@@ -138,7 +142,12 @@ export function CrearClienteModal({
         email: email.trim() || null,
         phone,
         ...personaDireccionToApi(direccion),
-        notas: vinculos.length > 0 ? `Vínculos iniciales: ${vinculos.join(", ")}` : null,
+        notas:
+          modo === "rapido"
+            ? `Vínculos iniciales: ${vinculoDefault}`
+            : vinculos.length > 0
+              ? `Vínculos iniciales: ${vinculos.join(", ")}`
+              : null,
       });
 
       invalidateClientesContext(token);
@@ -160,7 +169,8 @@ export function CrearClienteModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Crear cliente"
+      title={modo === "rapido" ? "Cliente nuevo" : "Crear cliente"}
+      subtitle={modo === "rapido" ? "Solo nombre y apellido. El resto podés cargarlo después." : undefined}
       maxWidthClass="max-w-2xl"
       footer={
         <>
@@ -176,68 +186,83 @@ export function CrearClienteModal({
       <div className="flex flex-col gap-5">
         {error ? <p className="text-sm text-danger">{error}</p> : null}
 
-        <FormSection title="Datos del cliente" description="Registro unificado para vincular áreas del estudio">
+        <FormSection
+          title="Datos del cliente"
+          description={modo === "rapido" ? "Solo hace falta nombre y apellido por ahora." : "Registro unificado para vincular áreas del estudio"}
+        >
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Nombre" value={nombre} onChange={setNombre} placeholder="Ej. Elena" />
             <FormField label="Apellido" value={apellido} onChange={setApellido} placeholder="Ej. Rossi" />
-            <FormField label="DNI" value={dni} onChange={setDni} placeholder="28.456.901" />
-            <FormField label="CUIL (opcional)" value={cuil} onChange={setCuil} placeholder="27-28456901-3" />
+            {modo === "completo" ? (
+              <>
+                <FormField label="DNI" value={dni} onChange={setDni} placeholder="28.456.901" />
+                <FormField label="CUIL (opcional)" value={cuil} onChange={setCuil} placeholder="27-28456901-3" />
+              </>
+            ) : null}
           </div>
 
-          <div className="flex flex-col gap-2">
-            <span className="text-[11px] font-semibold text-text-secondary">Estado civil</span>
-            <ChipToggle options={estadoCivilOptions} value={estadoCivil} onChange={setEstadoCivil} />
-          </div>
+          {modo === "completo" ? (
+            <>
+              <div className="flex flex-col gap-2">
+                <span className="text-[11px] font-semibold text-text-secondary">Estado civil</span>
+                <ChipToggle options={estadoCivilOptions} value={estadoCivil} onChange={setEstadoCivil} />
+              </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField
-              label="Correo electrónico"
-              value={email}
-              onChange={setEmail}
-              placeholder="nombre@email.com"
-              type="email"
-            />
-            <FormField
-              label="Número de teléfono"
-              value={telefono}
-              onChange={setTelefono}
-              placeholder="+54 11 4455-8899"
-            />
-          </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField
+                  label="Correo electrónico"
+                  value={email}
+                  onChange={setEmail}
+                  placeholder="nombre@email.com"
+                  type="email"
+                />
+                <FormField
+                  label="Número de teléfono"
+                  value={telefono}
+                  onChange={setTelefono}
+                  placeholder="+54 11 4455-8899"
+                />
+              </div>
+            </>
+          ) : null}
         </FormSection>
 
-        <FormSection title="Domicilio" description="Dirección postal del cliente (opcional)">
-          <PersonaDireccionFields
-            value={direccion}
-            onChange={setDireccion}
-            localidades={localidades}
-            onLocalidadesChange={setLocalidades}
-            token={token}
-            loadingLocalidades={loadingLocalidades}
-          />
-        </FormSection>
+        {modo === "completo" ? (
+          <>
+            <FormSection title="Domicilio" description="Dirección postal del cliente (opcional)">
+              <PersonaDireccionFields
+                value={direccion}
+                onChange={setDireccion}
+                localidades={localidades}
+                onLocalidadesChange={setLocalidades}
+                token={token}
+                loadingLocalidades={loadingLocalidades}
+              />
+            </FormSection>
 
-        <FormSection title="Vínculos iniciales" description="Opcional — áreas del estudio vinculadas al alta">
-          <div className="flex flex-wrap gap-2">
-            {vinculoOptions.map((option) => {
-              const selected = vinculos.includes(option);
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  onClick={() => toggleVinculo(option)}
-                  className={`rounded-full border border-border px-3.5 py-2 text-[13px] transition-colors ${
-                    selected
-                      ? "bg-primary-soft font-semibold text-primary"
-                      : "bg-bg-card text-text-secondary hover:text-text-primary"
-                  }`}
-                >
-                  {option}
-                </button>
-              );
-            })}
-          </div>
-        </FormSection>
+            <FormSection title="Vínculos iniciales" description="Opcional — áreas del estudio vinculadas al alta">
+              <div className="flex flex-wrap gap-2">
+                {vinculoOptions.map((option) => {
+                  const selected = vinculos.includes(option);
+                  return (
+                    <button
+                      key={option}
+                      type="button"
+                      onClick={() => toggleVinculo(option)}
+                      className={`rounded-full border border-border px-3.5 py-2 text-[13px] transition-colors ${
+                        selected
+                          ? "bg-primary-soft font-semibold text-primary"
+                          : "bg-bg-card text-text-secondary hover:text-text-primary"
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  );
+                })}
+              </div>
+            </FormSection>
+          </>
+        ) : null}
       </div>
     </Modal>
   );
