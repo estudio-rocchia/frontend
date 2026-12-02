@@ -31,17 +31,18 @@ export function PersonaDireccionFields({
         onLocalidadesChange={onLocalidadesChange}
         token={token}
         loading={loadingLocalidades}
+        label="Localidad (opcional)"
       />
 
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_120px]">
         <FormField
-          label="Calle"
+          label="Calle (opcional)"
           value={value.calle}
           onChange={(calle) => onChange({ ...value, calle })}
           placeholder="Ej. Sarmiento"
         />
         <FormField
-          label="Número"
+          label="Número (opcional)"
           value={value.numero}
           onChange={(numero) => onChange({ ...value, numero })}
           placeholder="Ej. 812"
