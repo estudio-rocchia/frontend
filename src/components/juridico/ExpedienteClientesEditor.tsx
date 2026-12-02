@@ -20,6 +20,8 @@ type ExpedienteClientesEditorProps = {
   onChange: (clientes: PersonaRecord[], principalId: number) => void;
   onAuthError?: () => void;
   emptyHint?: string;
+  /** En modales: sin títulos duplicados y espaciado más compacto. */
+  variant?: "standalone" | "embedded";
 };
 
 function sortPersonas(clientes: PersonaRecord[], principalId: number | null) {
@@ -57,6 +59,7 @@ type ClienteVinculadoRowProps = {
   editable?: boolean;
   onMarcarPrincipal?: () => void;
   onQuitar?: () => void;
+  hideIncompletaHint?: boolean;
 };
 
 function ClienteVinculadoRow({
@@ -68,6 +71,7 @@ function ClienteVinculadoRow({
   editable = false,
   onMarcarPrincipal,
   onQuitar,
+  hideIncompletaHint = false,
 }: ClienteVinculadoRowProps) {
   return (
     <li
@@ -85,7 +89,7 @@ function ClienteVinculadoRow({
           ) : null}
         </div>
         {meta ? <p className="mt-0.5 truncate text-xs text-text-secondary">{meta}</p> : null}
-        {incompleta ? (
+        {incompleta && !hideIncompletaHint ? (
           <div className="mt-1">
             <FichaIncompletaHint persona={persona} />
           </div>
@@ -165,7 +169,11 @@ export function ExpedienteClientesEditor({
   onChange,
   onAuthError,
   emptyHint = "Agregá al menos un cliente.",
+  variant = "standalone",
 }: ExpedienteClientesEditorProps) {
+  const embedded = variant === "embedded";
+  const vinculadosLabel = embedded ? "En el expediente" : "Vinculados";
+  const agregarLabel = embedded ? "Buscar o crear cliente" : "Agregar cliente";
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [resultados, setResultados] = useState<PersonaRecord[]>([]);
@@ -234,11 +242,19 @@ export function ExpedienteClientesEditor({
     resultados.length === 0;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={`flex flex-col ${embedded ? "gap-4" : "gap-5"}`}>
       <div className="flex flex-col gap-2.5">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-[11px] font-semibold uppercase tracking-wide text-text-secondary">Vinculados</h3>
-          <span className="text-xs tabular-nums text-text-secondary">{clientes.length}</span>
+          <h4
+            className={
+              embedded
+                ? "text-xs font-semibold text-text-primary"
+                : "text-[11px] font-semibold uppercase tracking-wide text-text-secondary"
+            }
+          >
+            {vinculadosLabel}
+          </h4>
+          {!embedded ? <span className="text-xs tabular-nums text-text-secondary">{clientes.length}</span> : null}
         </div>
         {clientes.length > 0 ? (
           <ul className="flex flex-col gap-2">
@@ -266,10 +282,18 @@ export function ExpedienteClientesEditor({
         )}
       </div>
 
-      <div className="border-t border-border" aria-hidden />
+      <div className={embedded ? "border-t border-border/70" : "border-t border-border"} aria-hidden />
 
       <div className="flex flex-col gap-3">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wide text-text-secondary">Agregar cliente</h3>
+        <h4
+          className={
+            embedded
+              ? "text-xs font-semibold text-text-primary"
+              : "text-[11px] font-semibold uppercase tracking-wide text-text-secondary"
+          }
+        >
+          {agregarLabel}
+        </h4>
         <label className="flex flex-col gap-1.5">
           <span className="sr-only">Buscar cliente</span>
           <input

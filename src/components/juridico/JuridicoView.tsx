@@ -5,15 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { ExpedienteClientesEditor } from "@/components/juridico/ExpedienteClientesEditor";
+import { CrearExpedienteModal } from "@/components/juridico/CrearExpedienteModal";
 import { EmptyState, EstadoBadge, Notice, OfficialLink, plazoRelativo, ramaLabel } from "@/components/juridico/juridico-ui";
 import { ButtonOutline, ButtonPrimary, buttonOutlineClass } from "@/components/ui/Button";
-import { personaFichaIncompleta } from "@/lib/clientes/persona-completeness";
 import { Card } from "@/components/ui/Card";
 import { EnumSelect } from "@/components/ui/EnumSelect";
 import { ListProgressBar } from "@/components/ui/ListProgressBar";
 import { ListTableContent } from "@/components/ui/ListTableContent";
-import { Modal } from "@/components/ui/Modal";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SearchField } from "@/components/ui/SearchField";
 import { useListRefreshTransition } from "@/lib/ui/use-list-refresh-transition";
@@ -34,7 +32,7 @@ import {
 } from "@/lib/juridico/model";
 import { pagePaddingClass } from "@/lib/layout";
 import { useSyncScope } from "@/lib/sync/use-sync-scope";
-import { formInputClass, interactiveFocusClass } from "@/lib/ui/interactive-focus";
+import { interactiveFocusClass } from "@/lib/ui/interactive-focus";
 import { kpiTone } from "@/lib/ui/kpi-tones";
 
 const tableHeaders = ["Expediente", "Rama", "Estado", "Inicio", "Próximo plazo"];
@@ -430,66 +428,30 @@ export function JuridicoView() {
       </Card>
       </div>
 
-      <Modal
+      <CrearExpedienteModal
         open={creating}
+        saving={saving}
+        formError={formError}
+        token={token ?? ""}
+        clientes={selectedClientes}
+        principalId={principalId}
+        valorRama={valorRama}
+        ramaFormOptions={ramaFormOptions}
+        rama={rama}
+        ramaLibre={ramaLibre}
+        ramaDetalle={ramaDetalle}
+        caratula={caratula}
         onClose={closeCreate}
-        title="Crear expediente"
-        subtitle="Dejá la carátula vacía si el juzgado todavía no tituló la causa."
-        footer={
-          <>
-            <ButtonOutline className="w-full md:w-auto" onClick={closeCreate} disabled={saving}>
-              Cancelar
-            </ButtonOutline>
-            <ButtonPrimary className="w-full md:w-auto" onClick={() => void handleCreate()} disabled={saving || selectedClientes.length === 0 || !principalId}>
-              {saving ? "Abriendo…" : "Abrir expediente"}
-            </ButtonPrimary>
-          </>
-        }
-      >
-        <div className="flex flex-col gap-4">
-          {formError ? <Notice tone="danger">{formError}</Notice> : null}
-          <ExpedienteClientesEditor
-            token={token ?? ""}
-            clientes={selectedClientes}
-            principalId={principalId}
-            onChange={(nextClientes, nextPrincipal) => {
-              setSelectedClientes(nextClientes);
-              setPrincipalId(nextPrincipal);
-            }}
-            onAuthError={logout}
-            emptyHint="Agregá al menos un cliente para abrir el expediente."
-          />
-          {selectedClientes.some((persona) => personaFichaIncompleta(persona)) ? (
-            <p className="text-xs text-warning">Uno o más clientes tienen datos pendientes. Podés completarlos después.</p>
-          ) : null}
-
-          <EnumSelect
-            label="Rama"
-            value={valorRama}
-            onChange={(value) => value && elegirRama(value)}
-            options={ramaFormOptions}
-          />
-          {rama === "otra" && ramaLibre ? (
-            <label className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-semibold text-text-secondary">¿De qué rama se trata?</span>
-              <input
-                value={ramaDetalle}
-                onChange={(event) => setRamaDetalle(event.target.value)}
-                className={`${formInputClass} w-full`}
-              />
-            </label>
-          ) : null}
-          <label className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-semibold text-text-secondary">Carátula</span>
-            <input
-              value={caratula}
-              onChange={(event) => setCaratula(event.target.value)}
-              placeholder="Solo si ya está judicializado"
-              className={`${formInputClass} w-full`}
-            />
-          </label>
-        </div>
-      </Modal>
+        onCreate={() => void handleCreate()}
+        onClientesChange={(nextClientes, nextPrincipal) => {
+          setSelectedClientes(nextClientes);
+          setPrincipalId(nextPrincipal);
+        }}
+        onElegirRama={elegirRama}
+        onRamaDetalleChange={setRamaDetalle}
+        onCaratulaChange={setCaratula}
+        onAuthError={logout}
+      />
     </div>
   );
 }
