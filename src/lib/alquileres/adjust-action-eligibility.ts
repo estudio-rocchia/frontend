@@ -125,13 +125,17 @@ export function resolveAdjustActionState(input: {
     cuotas,
     contrato.ultimoAjusteEn,
   );
-  const cyclePaid = unpaidCyclePeriods.length === 0;
+  const unpaidAnyCuota = cuotas.some((cuota) => saldoPendiente(cuota) > 0.004);
+  const cyclePaid = unpaidCyclePeriods.length === 0 && !unpaidAnyCuota;
 
   let disabledReason: string | null = null;
   if (needsRenewal) {
     disabledReason = "El contrato vence pronto. Usá Renovar en lugar de ajustar.";
   } else if (!cyclePaid) {
-    disabledReason = unpaidCycleDisabledReason(unpaidCyclePeriods);
+    disabledReason =
+      unpaidCyclePeriods.length > 0
+        ? unpaidCycleDisabledReason(unpaidCyclePeriods)
+        : "Hay cuotas sin cobrar. Registrá los cobros en la pestaña Cobranzas antes de ajustar.";
   } else if (!adjustmentDue) {
     const fechaBase = adjustmentFechaBase(contrato, contrato.ultimoAjusteEn);
     const freq = contrato.frecuenciaAjusteMeses ?? 12;
