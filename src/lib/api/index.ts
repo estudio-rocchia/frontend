@@ -455,6 +455,12 @@ export function downloadReciboPdf(token: string, reciboId: number) {
   return apiBlobWithFilename(`/recibos/${reciboId}/pdf`, token);
 }
 
+export function cancelReciboAlquiler(token: string, reciboId: number) {
+  return apiRequest<ReciboRecord>(`/recibos/${reciboId}/cancelar`, {
+    method: "POST",
+    token,
+  });
+}
 export function fetchPropietariosAdministracion(
   token: string,
   params: { anioPeriodo: number; mesPeriodo: number; codigoMoneda?: string },

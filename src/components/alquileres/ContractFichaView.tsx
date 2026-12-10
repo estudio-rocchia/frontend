@@ -3,8 +3,8 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Archive, Banknote, FileX2, Pencil } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Archive, Banknote, FileX2, Pencil, TrendingUp } from "lucide-react";
 
 import { ContractCobranzasSection } from "@/components/alquileres/ContractCobranzasSection";
 import { ContractDepositoPlanSection } from "@/components/alquileres/ContractDepositoPlanSection";
@@ -12,6 +12,7 @@ import { ContractServiciosSection } from "@/components/alquileres/ContractServic
 import { ContractResumenSection } from "@/components/alquileres/ContractResumenSection";
 import { useContractFicha } from "@/components/alquileres/use-contract-ficha";
 import { ButtonPrimary, buttonOutlineClass } from "@/components/ui/Button";
+import { MenuItemWithHint } from "@/components/ui/MenuItemWithHint";
 import { PageHeaderSkeleton, Skeleton } from "@/components/ui/Skeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useAuth } from "@/context/auth-context";
@@ -25,7 +26,9 @@ import {
   withBreakUiQuery,
 } from "@/lib/alquileres/break-ui-mode";
 import { interactiveFocusClass } from "@/lib/ui/interactive-focus";
+import { rocchiaOverlayKind, useDismissOnOutsidePress } from "@/utils/use-dismiss-on-outside-press";
 import { contratoCodeDisplay } from "@/components/alquileres/ContratosHistorialView";
+import { resolveAdjustActionState } from "@/lib/alquileres/adjust-action-eligibility";
 import { canCollectRentFromCuotas } from "@/lib/mappers/cuotas";
 
 const CobrarAlquilerModal = dynamic(
@@ -60,6 +63,14 @@ const EditContractModal = dynamic(
   { ssr: false },
 );
 
+const AdjustContractModal = dynamic(
+  () =>
+    import("@/components/alquileres/AdjustContractModal").then((mod) => ({
+      default: mod.AdjustContractModal,
+    })),
+  { ssr: false },
+);
+
 type FichaTab = "resumen" | "cobranzas" | "deposito" | "servicios";
 
 const tabs: { id: FichaTab; label: string }[] = [
@@ -89,16 +100,25 @@ export function ContractFichaView() {
   const contratoId = Number(params.id);
   const validId = Number.isInteger(contratoId) && contratoId > 0;
 
-  const { token, logout } = useAuth();
+  const { token, user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<FichaTab>("resumen");
   const [cobrarModalOpen, setCobrarModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
+  const [adjustModalOpen, setAdjustModalOpen] = useState(false);
   const [finishModalOpen, setFinishModalOpen] = useState(false);
   const [rescindirModalOpen, setRescindirModalOpen] = useState(false);
   const [rescisionError, setRescisionError] = useState<string | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const actionsRef = useRef<HTMLDetailsElement>(null);
   const announcedId = useRef<number | null>(null);
+  const [actionsOpen, setActionsOpen] = useState(false);
+
+  const closeActions = useCallback(() => {
+    if (actionsRef.current) actionsRef.current.open = false;
+    setActionsOpen(false);
+  }, []);
+
+  useDismissOnOutsidePress(actionsOpen, closeActions, [actionsRef]);
 
   useEffect(() => {
     const tab = tabFromQuery(searchParams.get("tab"));
@@ -135,6 +155,8 @@ export function ContractFichaView() {
     handleDownloadRecibo,
     handleCobrarSuccess,
     handleUpdateContrato,
+    handleAdjustContract,
+    lockRentTerms,
     reloadFicha,
   } = useContractFicha({ contratoId, validId, token, logout });
 
@@ -151,7 +173,17 @@ export function ContractFichaView() {
   }, [detail]);
 
   const canEdit = contrato?.estado === "active";
-  const canFinish = Boolean(canEdit && contrato && daysUntilDate(contrato.fechaFin) <= 30);
+  const daysUntilContractEnd = contrato ? daysUntilDate(contrato.fechaFin) : Number.POSITIVE_INFINITY;
+  const adjustAction = useMemo(
+    () =>
+      resolveAdjustActionState({
+        contrato,
+        cuotas,
+        daysUntilContractEnd,
+      }),
+    [contrato, cuotas, daysUntilContractEnd],
+  );
+  const canFinish = Boolean(canEdit && contrato && daysUntilContractEnd <= 30);
   const canCollect = canEdit && contrato && canCollectRentFromCuotas(cuotas, contrato);
   const cobrarSubtitle = detail ? `${detail.tenant} · ${detail.property}` : undefined;
   const fromHistorial = cameFromContratosHistorial(searchParams);
@@ -176,10 +208,6 @@ export function ContractFichaView() {
       document.title = previousTitle;
     };
   }, [detail, loading, contratoCode, contratoId]);
-
-  function closeActions() {
-    if (actionsRef.current) actionsRef.current.open = false;
-  }
 
   if (!validId || (error && !detail && !loading)) {
     return (
@@ -268,11 +296,45 @@ export function ContractFichaView() {
                   Cobrar alquiler
                 </ButtonPrimary>
               ) : null}
-              <details ref={actionsRef} className="relative z-30">
+              <details
+                ref={actionsRef}
+                className="relative z-30 overflow-visible"
+                onToggle={(event) => setActionsOpen(event.currentTarget.open)}
+              >
                 <summary className={`${buttonOutlineClass} cursor-pointer list-none [&::-webkit-details-marker]:hidden ${interactiveFocusClass}`}>
                   Más acciones
                 </summary>
-                <div className="absolute left-0 z-50 mt-1 flex min-w-52 flex-col rounded-md border border-border bg-bg-card p-1 shadow-[var(--shadow-card)]">
+                <div
+                  {...rocchiaOverlayKind("menu")}
+                  className="absolute left-0 z-50 mt-1 flex min-w-52 flex-col overflow-visible rounded-md border border-border bg-bg-card p-1 shadow-[var(--shadow-card)]"
+                >
+                  {adjustAction.visible ? (
+                    <MenuItemWithHint
+                      testId="ficha-ajustar-alquiler"
+                      icon={<TrendingUp className="h-4 w-4" aria-hidden />}
+                      label="Ajustar alquiler"
+                      disabled={submitting || !adjustAction.enabled}
+                      hint={adjustAction.disabledReason}
+                      hintDetail={
+                        adjustAction.unpaidCyclePeriods.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {adjustAction.unpaidCyclePeriods.map((period) => (
+                              <span
+                                key={period}
+                                className="inline-flex items-center rounded-full border border-warning/25 bg-warning-bg/50 px-2 py-0.5 text-[10px] font-semibold text-text-primary"
+                              >
+                                {period}
+                              </span>
+                            ))}
+                          </div>
+                        ) : null
+                      }
+                      onClick={() => {
+                        closeActions();
+                        setAdjustModalOpen(true);
+                      }}
+                    />
+                  ) : null}
                   <button
                     type="button"
                     className={`flex items-center gap-2 rounded-sm px-3 py-2 text-left text-[13px] font-medium text-text-primary hover:bg-bg-page disabled:opacity-50 ${interactiveFocusClass}`}
@@ -536,11 +598,35 @@ export function ContractFichaView() {
           open={editModalOpen}
           contrato={contrato}
           token={token}
+          lockRentTerms={lockRentTerms}
           submitting={submitting}
           onClose={() => setEditModalOpen(false)}
+          onGoToAdjust={
+            adjustAction.enabled
+              ? () => {
+                  setEditModalOpen(false);
+                  setAdjustModalOpen(true);
+                }
+              : undefined
+          }
           onSubmit={(form) => {
             void handleUpdateContrato(form).then((ok) => {
               if (ok) setEditModalOpen(false);
+            });
+          }}
+        />
+      ) : null}
+      {adjustModalOpen ? (
+        <AdjustContractModal
+          open={adjustModalOpen}
+          contrato={contrato}
+          token={token}
+          ultimoAjusteEn={contrato?.ultimoAjusteEn}
+          submitting={submitting}
+          onClose={() => setAdjustModalOpen(false)}
+          onSubmit={(input) => {
+            void handleAdjustContract(input).then((ok) => {
+              if (ok) setAdjustModalOpen(false);
             });
           }}
         />

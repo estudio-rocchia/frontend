@@ -232,14 +232,19 @@ export function ContractCobranzasSection({
                         {medioPagoLabel(pago.medioPagoId, mediosPago)}
                       </td>
                       <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <ButtonOutline
-                          type="button"
-                          className="px-3 py-1.5 text-xs"
-                          disabled={submitting}
-                          onClick={() => void onDownloadRecibo(pago.id)}
-                        >
-                          PDF
-                        </ButtonOutline>
+                        <div className="flex flex-col items-end gap-1.5">
+                          {pago.anuladoEn ? (
+                            <span className="text-[11px] font-medium text-text-secondary">Pago anulado</span>
+                          ) : null}
+                          <ButtonOutline
+                            type="button"
+                            className="px-3 py-1.5 text-xs"
+                            disabled={submitting || Boolean(pago.anuladoEn)}
+                            onClick={() => void onDownloadRecibo(pago.id)}
+                          >
+                            PDF
+                          </ButtonOutline>
+                        </div>
                       </td>
                     </tr>
                   ))}

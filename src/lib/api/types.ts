@@ -454,6 +454,7 @@ export interface PersonasPage {
 }
 
 export interface ContratoDetail extends ContratoRecord {
+  ultimoAjusteEn?: string | null;
   inmueble: InmuebleRecord | null;
   inquilino: PersonaRecord | null;
   tipoIndice: CatalogoItem | null;
@@ -764,10 +765,19 @@ export interface PagoRecord {
   notas: string | null;
   creadoPor: number | null;
   creadoEn: string;
+  anuladoEn: string | null;
+  anuladoPor: number | null;
+}
+
+export interface PagoReciboSummary {
+  id: number;
+  reciboNumber: string;
+  estado: "issued" | "cancelled";
 }
 
 export interface PagoListItem extends PagoRecord {
   conceptos: PagoConceptoLine[];
+  recibo: PagoReciboSummary | null;
 }
 
 export interface PagoDetail extends PagoRecord {

@@ -18,6 +18,7 @@ import {
   moraPunitoriaFromContrato,
 } from "@/lib/mora-punitoria";
 import {
+  adjustmentIndexLabel,
   defaultFrecuenciaAjuste,
   frecuenciaOptions,
   indiceCodeFromContrato,
@@ -74,6 +75,8 @@ export function EditContractModal({
   open,
   contrato,
   token,
+  lockRentTerms = false,
+  onGoToAdjust,
   onClose,
   onSubmit,
   submitting = false,
@@ -81,6 +84,8 @@ export function EditContractModal({
   open: boolean;
   contrato: ContratoDetail | null;
   token?: string | null;
+  lockRentTerms?: boolean;
+  onGoToAdjust?: () => void;
   onClose: () => void;
   onSubmit: (form: EditContractForm) => void;
   submitting?: boolean;
@@ -108,7 +113,7 @@ export function EditContractModal({
   }, [form.depositAmount]);
 
   useEffect(() => {
-    if (!open || !contrato || !token || !depositTarget) {
+    if (lockRentTerms || !open || !contrato || !token || !depositTarget) {
       setDepositPreview(null);
       return;
     }
@@ -120,7 +125,7 @@ export function EditContractModal({
     }, 300);
 
     return () => window.clearTimeout(timer);
-  }, [open, contrato, token, depositTarget]);
+  }, [open, contrato, token, depositTarget, lockRentTerms]);
 
   function handleClose() {
     setForm(emptyForm);
@@ -134,13 +139,15 @@ export function EditContractModal({
     if (form.fechaFin <= form.fechaInicio) {
       return { id: "edit-fecha-fin", message: "La fecha de fin tiene que ser posterior al inicio." };
     }
-    const amount = Number.parseFloat(form.amount.replace(/\D/g, ""));
-    if (!form.amount.trim() || !Number.isFinite(amount) || amount <= 0) {
-      return { id: "edit-monto", message: "Ingresá un monto mensual mayor a cero." };
-    }
-    const deposit = Number.parseFloat(form.depositAmount.replace(/\D/g, ""));
-    if (!form.depositAmount.trim() || !Number.isFinite(deposit) || deposit <= 0) {
-      return { id: "edit-deposito", message: "Ingresá un depósito de garantía mayor a cero." };
+    if (!lockRentTerms) {
+      const amount = Number.parseFloat(form.amount.replace(/\D/g, ""));
+      if (!form.amount.trim() || !Number.isFinite(amount) || amount <= 0) {
+        return { id: "edit-monto", message: "Ingresá un monto mensual mayor a cero." };
+      }
+      const deposit = Number.parseFloat(form.depositAmount.replace(/\D/g, ""));
+      if (!form.depositAmount.trim() || !Number.isFinite(deposit) || deposit <= 0) {
+        return { id: "edit-deposito", message: "Ingresá un depósito de garantía mayor a cero." };
+      }
     }
     if (!isMoraPunitoriaValid(form.mora)) {
       const dia = Number.parseInt(form.mora.diaVencimientoPago, 10);
@@ -221,6 +228,24 @@ export function EditContractModal({
 
           <FormSection title="Condiciones económicas" variant="prominent">
             <div className="flex flex-col gap-4">
+              {lockRentTerms ? (
+                <div className="rounded-sm border border-primary/25 bg-primary-soft/40 px-4 py-3 text-[13px] text-text-primary">
+                  <p>
+                    Este contrato ya tiene cuotas generadas. Para cambiar el alquiler, el índice, la
+                    frecuencia o el depósito usá{" "}
+                    <strong className="font-semibold">Ajustar alquiler</strong>, no esta pantalla.
+                  </p>
+                  {onGoToAdjust ? (
+                    <button
+                      type="button"
+                      className="mt-2 text-[13px] font-semibold text-primary hover:underline"
+                      onClick={onGoToAdjust}
+                    >
+                      Ir a ajustar alquiler
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
                   id="edit-fecha-inicio"
@@ -241,37 +266,65 @@ export function EditContractModal({
                   error={fieldError?.id === "edit-fecha-fin" ? fieldError.message : undefined}
                 />
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <FormField
-                  id="edit-monto"
-                  label={`Monto mensual (${rentCurrency})`}
-                  value={form.amount}
-                  onChange={(v) => patch({ amount: v })}
-                  placeholder="485000 o 1200"
-                  invalid={fieldError?.id === "edit-monto"}
-                  error={fieldError?.id === "edit-monto" ? fieldError.message : undefined}
-                />
-                <FormField
-                  id="edit-deposito"
-                  label="Depósito de garantía"
-                  value={form.depositAmount}
-                  onChange={(v) => patch({ depositAmount: v })}
-                  placeholder="Igual al alquiler mensual"
-                  invalid={fieldError?.id === "edit-deposito"}
-                  error={fieldError?.id === "edit-deposito" ? fieldError.message : undefined}
-                />
-                <div className="flex flex-col gap-1.5">
-                  <span className="text-[11px] font-semibold text-text-secondary">
-                    Moneda del depósito
-                  </span>
-                  <ChipToggle
-                    options={["ARS", "USD"]}
-                    value={form.depositCurrency}
-                    onChange={(c) => patch({ depositCurrency: c as "ARS" | "USD" })}
+              {lockRentTerms ? (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FieldBlock
+                    label={`Monto mensual (${rentCurrency})`}
+                    value={formatMoney(form.amount.replace(/\D/g, "") || "0", rentCurrency)}
                   />
+                  <FieldBlock
+                    label="Depósito de garantía"
+                    value={formatMoney(
+                      form.depositAmount.replace(/\D/g, "") || "0",
+                      form.depositCurrency,
+                    )}
+                  />
+                  <FieldBlock label="Moneda del depósito" value={form.depositCurrency} />
+                  <FieldBlock
+                    label="Índice de ajuste"
+                    value={adjustmentIndexLabel(form.index)}
+                  />
+                  <FieldBlock
+                    label="Frecuencia de ajuste"
+                    value={`${form.frecuenciaAjusteMeses} meses`}
+                  />
+                  {form.notasIndice.trim() ? (
+                    <FieldBlock label="Notas del índice" value={form.notasIndice} />
+                  ) : null}
                 </div>
-              </div>
-              {depositPreview?.requiereCobro ? (
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField
+                    id="edit-monto"
+                    label={`Monto mensual (${rentCurrency})`}
+                    value={form.amount}
+                    onChange={(v) => patch({ amount: v })}
+                    placeholder="485000 o 1200"
+                    invalid={fieldError?.id === "edit-monto"}
+                    error={fieldError?.id === "edit-monto" ? fieldError.message : undefined}
+                  />
+                  <FormField
+                    id="edit-deposito"
+                    label="Depósito de garantía"
+                    value={form.depositAmount}
+                    onChange={(v) => patch({ depositAmount: v })}
+                    placeholder="Igual al alquiler mensual"
+                    invalid={fieldError?.id === "edit-deposito"}
+                    error={fieldError?.id === "edit-deposito" ? fieldError.message : undefined}
+                  />
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[11px] font-semibold text-text-secondary">
+                      Moneda del depósito
+                    </span>
+                    <ChipToggle
+                      options={["ARS", "USD"]}
+                      value={form.depositCurrency}
+                      onChange={(c) => patch({ depositCurrency: c as "ARS" | "USD" })}
+                    />
+                  </div>
+                </div>
+              )}
+              {!lockRentTerms && depositPreview?.requiereCobro ? (
                 <div className="rounded-sm border border-primary/20 bg-primary-soft/50 px-4 py-3 text-[13px] text-text-primary">
                   Depósito actual:{" "}
                   <span className={moneyClassName}>
@@ -284,15 +337,17 @@ export function EditContractModal({
                   .
                 </div>
               ) : null}
-              <ContractAdjustmentFields
-                value={{
-                  index: form.index,
-                  frecuenciaAjusteMeses: form.frecuenciaAjusteMeses,
-                  notasIndice: form.notasIndice,
-                }}
-                onChange={(partial) => patch(partial)}
-                frecuenciaOptions={freqOptions}
-              />
+              {!lockRentTerms ? (
+                <ContractAdjustmentFields
+                  value={{
+                    index: form.index,
+                    frecuenciaAjusteMeses: form.frecuenciaAjusteMeses,
+                    notasIndice: form.notasIndice,
+                  }}
+                  onChange={(partial) => patch(partial)}
+                  frecuenciaOptions={freqOptions}
+                />
+              ) : null}
             </div>
           </FormSection>
 

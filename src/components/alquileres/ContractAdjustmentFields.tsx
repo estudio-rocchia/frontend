@@ -19,10 +19,12 @@ export function ContractAdjustmentFields({
   value,
   onChange,
   frecuenciaOptions = [...FRECUENCIAS_AJUSTE],
+  locked = false,
 }: {
   value: ContractAdjustmentValue;
   onChange: (patch: Partial<ContractAdjustmentValue>) => void;
   frecuenciaOptions?: number[];
+  locked?: boolean;
 }) {
   const showAgreementNotes = !isPublishedAdjustmentIndex(value.index);
 
@@ -34,6 +36,7 @@ export function ContractAdjustmentFields({
           options={ADJUSTMENT_INDEX_CHIP_OPTIONS.map(adjustmentIndexLabel)}
           value={adjustmentIndexLabel(value.index)}
           onChange={(label) => {
+            if (locked) return;
             const next = ADJUSTMENT_INDEX_CHIP_OPTIONS.find(
               (item) => adjustmentIndexLabel(item) === label,
             );
@@ -51,7 +54,9 @@ export function ContractAdjustmentFields({
         <FormField
           label="Notas del acuerdo (opcional)"
           value={value.notasIndice}
-          onChange={(notasIndice) => onChange({ notasIndice })}
+          onChange={(notasIndice) => {
+            if (!locked) onChange({ notasIndice });
+          }}
           placeholder="Ej. 10% cada 4 meses según boleto"
         />
       ) : null}
@@ -60,9 +65,10 @@ export function ContractAdjustmentFields({
         <ChipToggle
           options={frecuenciaOptions.map((meses) => `${meses} meses`)}
           value={`${value.frecuenciaAjusteMeses} meses`}
-          onChange={(label) =>
-            onChange({ frecuenciaAjusteMeses: Number.parseInt(label, 10) })
-          }
+          onChange={(label) => {
+            if (locked) return;
+            onChange({ frecuenciaAjusteMeses: Number.parseInt(label, 10) });
+          }}
         />
       </div>
     </>

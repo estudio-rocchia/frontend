@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import type { AdjustContractSubmitInput } from "@/components/alquileres/AdjustContractModal";
 import type { EditContractForm } from "@/components/alquileres/EditContractModal";
+import { createAutoPlanActualizacionDeposito } from "@/lib/alquileres/deposito-plan";
 import type { PlanActualizacionDepositoFormValues } from "@/components/alquileres/PlanActualizacionDepositoModal";
 import type { PeriodoFormValues } from "@/components/alquileres/PeriodoServicioModal";
 import type { ServicioFormValues } from "@/components/alquileres/ServicioFormModal";
@@ -11,6 +13,7 @@ import type { ContractDetail } from "@/data/alquileres-contract-details";
 import { resolveBreakUiFichaBundle } from "@/data/alquileres-break-ui-fixtures";
 import {
   ApiError,
+  applyContratoAjuste,
   createPeriodoServicio,
   createPlanActualizacionDeposito,
   createServicio,
@@ -587,28 +590,13 @@ export function useContractFicha({ contratoId, validId, token, logout }: UseCont
       return false;
     }
 
+    const lockRentTerms = cuotas.length > 0;
+
     setSubmitting(true);
     setError(null);
     setSuccess(null);
     const started = Date.now();
     try {
-      const amount = Number(form.amount.replace(/\D/g, ""));
-      if (!Number.isFinite(amount) || amount <= 0) {
-        throw new ApiError(400, {
-          error: { code: "VALIDATION_ERROR", message: "Ingresá un monto mensual válido" },
-        });
-      }
-
-      const depositAmount = Number(form.depositAmount.replace(/\D/g, ""));
-      if (!Number.isFinite(depositAmount) || depositAmount <= 0) {
-        throw new ApiError(400, {
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Ingresá un depósito de garantía válido mayor a cero",
-          },
-        });
-      }
-
       const [indices, moras] = await Promise.all([
         fetchCatalog(token, "/catalogos/tipos-indice"),
         fetchCatalog(token, "/catalogos/tipos-mora"),
@@ -616,19 +604,49 @@ export function useContractFicha({ contratoId, validId, token, logout }: UseCont
       const { isPublishedAdjustmentIndex, resolveTipoIndiceItem } = await import(
         "@/lib/rental-adjustment"
       );
-      const indexItem = resolveTipoIndiceItem(indices.items, form.index);
-      if (!indexItem?.id) {
-        throw new ApiError(400, {
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Seleccioná un índice de ajuste válido",
-          },
-        });
+
+      let rentTermsPatch: Record<string, unknown> = {};
+      if (!lockRentTerms) {
+        const amount = Number(form.amount.replace(/\D/g, ""));
+        if (!Number.isFinite(amount) || amount <= 0) {
+          throw new ApiError(400, {
+            error: { code: "VALIDATION_ERROR", message: "Ingresá un monto mensual válido" },
+          });
+        }
+
+        const depositAmount = Number(form.depositAmount.replace(/\D/g, ""));
+        if (!Number.isFinite(depositAmount) || depositAmount <= 0) {
+          throw new ApiError(400, {
+            error: {
+              code: "VALIDATION_ERROR",
+              message: "Ingresá un depósito de garantía válido mayor a cero",
+            },
+          });
+        }
+
+        const indexItem = resolveTipoIndiceItem(indices.items, form.index);
+        if (!indexItem?.id) {
+          throw new ApiError(400, {
+            error: {
+              code: "VALIDATION_ERROR",
+              message: "Seleccioná un índice de ajuste válido",
+            },
+          });
+        }
+        const notasIndice =
+          !isPublishedAdjustmentIndex(form.index) && form.notasIndice.trim()
+            ? form.notasIndice.trim()
+            : null;
+
+        rentTermsPatch = {
+          montoAlquiler: amount,
+          montoDeposito: depositAmount,
+          codigoMonedaDeposito: form.depositCurrency,
+          tipoIndiceId: indexItem.id,
+          notasIndice,
+          frecuenciaAjusteMeses: form.frecuenciaAjusteMeses,
+        };
       }
-      const notasIndice =
-        !isPublishedAdjustmentIndex(form.index) && form.notasIndice.trim()
-          ? form.notasIndice.trim()
-          : null;
 
       let moraPayload;
       try {
@@ -645,13 +663,8 @@ export function useContractFicha({ contratoId, validId, token, logout }: UseCont
       await updateContrato(token, contrato.id, {
         fechaInicio: form.fechaInicio,
         fechaFin: form.fechaFin,
-        montoAlquiler: amount,
-        montoDeposito: depositAmount,
-        codigoMonedaDeposito: form.depositCurrency,
-        tipoIndiceId: indexItem.id,
-        notasIndice,
+        ...rentTermsPatch,
         notas: form.notas.trim() || null,
-        frecuenciaAjusteMeses: form.frecuenciaAjusteMeses,
         tipoMoraId: moraPayload.tipoMoraId,
         tasaMora: moraPayload.tasaMora,
         montoMoraFijo: moraPayload.montoMoraFijo,
@@ -671,6 +684,62 @@ export function useContractFicha({ contratoId, validId, token, logout }: UseCont
         return false;
       }
       setError(reportFailure(err, "No se pudieron guardar los cambios"));
+      return false;
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleAdjustContract(input: AdjustContractSubmitInput): Promise<boolean> {
+    if (!token || !contrato) return false;
+    if (contrato.estado !== "active") {
+      setError("Solo se pueden ajustar contratos activos.");
+      return false;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const result = await applyContratoAjuste(token, contrato.id, {
+        fechaAjuste: input.fechaAjuste,
+        montoNuevo: input.montoNuevo,
+        actualizarDeposito: input.actualizarDeposito,
+      });
+
+      const planChoice = input.depositoPlan;
+      const creoPlan =
+        input.actualizarDeposito === true &&
+        result.actualizacionDeposito?.requiereCobro &&
+        planChoice?.crearPlan !== false;
+
+      if (creoPlan && result.actualizacionDeposito) {
+        await createAutoPlanActualizacionDeposito(
+          token,
+          contrato.id,
+          result.actualizacionDeposito,
+          contrato.diaVencimientoPago,
+          "Plan por actualización de depósito (ajuste de alquiler).",
+          planChoice,
+        );
+      }
+
+      await loadCore();
+      invalidateDashboardAlerts();
+      setSuccess(
+        creoPlan
+          ? "Ajuste aplicado. Plan de depósito creado."
+          : result.actualizacionDeposito?.requiereCobro
+            ? "Ajuste aplicado. Podés crear el plan de depósito desde la pestaña Depósito."
+            : "Ajuste de alquiler aplicado.",
+      );
+      return true;
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        logout();
+        return false;
+      }
+      setError(reportFailure(err, "No se pudo aplicar el ajuste"));
       return false;
     } finally {
       setSubmitting(false);
@@ -725,6 +794,8 @@ export function useContractFicha({ contratoId, validId, token, logout }: UseCont
     refreshBilling,
     handleCobrarSuccess,
     handleUpdateContrato,
+    handleAdjustContract,
+    lockRentTerms: contrato?.estado === "active" && cuotas.length > 0,
     handleCreateServicio,
     handleUpdateServicio,
     handleDeactivateServicio,
