@@ -86,15 +86,13 @@ function ingresosWorst(): CierreReporte["ingresosEstudio"] {
   const honorariosVisas = m(890_123.45, 45_000);
   const honorariosJuridicos = m(1_234_567.89, 0);
   const cobrosVentas = m(0, BALANCE_BREAK_UI.hugeUsd);
-  const mora = m(BALANCE_BREAK_UI.hugeArs, 6_110.31);
   const total = sumMontos([
     honorariosAdministracion,
     honorariosVisas,
     honorariosJuridicos,
     cobrosVentas,
-    mora,
   ]);
-  return { honorariosAdministracion, honorariosVisas, honorariosJuridicos, cobrosVentas, mora, total };
+  return { honorariosAdministracion, honorariosVisas, honorariosJuridicos, cobrosVentas, total };
 }
 
 function operacionWorst(): CierreReporte["operacion"] {
@@ -201,7 +199,6 @@ function worstReporte(periodo: { desde: string; hasta: string }, comparar: boole
   const prevIngresos = {
     ...ingresosEstudio,
     total: m(BALANCE_BREAK_UI.tinyPreviousArs, 5_000),
-    mora: m(BALANCE_BREAK_UI.tinyPreviousArs, 100),
   };
 
   reporte.comparacionAnterior = {
@@ -225,7 +222,6 @@ function emptyReporte(periodo: { desde: string; hasta: string }): CierreReporte 
       honorariosVisas: zero,
       honorariosJuridicos: zero,
       cobrosVentas: zero,
-      mora: zero,
       total: zero,
     },
     movimientosAdministrados: {
@@ -258,7 +254,6 @@ function oneReporte(periodo: { desde: string; hasta: string }): CierreReporte {
       honorariosVisas: m(0, 0),
       honorariosJuridicos: m(0, 0),
       cobrosVentas: m(0, 0),
-      mora: m(0, 0),
       total: m(36_000, 0),
     },
     movimientosAdministrados: {
@@ -310,7 +305,6 @@ function manyReporte(periodo: { desde: string; hasta: string }): CierreReporte {
       honorariosVisas: m(0, 0),
       honorariosJuridicos: m(0, 0),
       cobrosVentas: m(0, 0),
-      mora: m(0, 0),
       total: totalHonor,
     },
     movimientosAdministrados: {
