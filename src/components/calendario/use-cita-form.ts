@@ -6,11 +6,10 @@ import { ApiError } from "@/lib/api/client";
 import {
   cancelCita,
   createCita,
-  fetchInmuebles,
   fetchUsuarios,
   updateCita,
 } from "@/lib/api/index";
-import type { CitaDetail, CitaEstado, CitaTipo, InmuebleRecord, UsuarioRecord } from "@/lib/api/types";
+import type { CitaDetail, CitaEstado, CitaTipo, UsuarioRecord } from "@/lib/api/types";
 import { combineDateAndTime, splitProgramadaEn } from "@/lib/calendar/month";
 import { findAssigneeConflict } from "@/lib/calendar/overlap";
 import { normalizeCitaTime } from "@/lib/calendar/time-slots";
@@ -40,7 +39,9 @@ export function useCitaForm({
   const [tipo, setTipo] = useState<CitaTipo>("reunion");
   const [time, setTime] = useState("10:00");
   const [duracionMinutos, setDuracionMinutos] = useState(60);
-  const [inmuebleId, setInmuebleId] = useState("");
+  const [inmuebleIds, setInmuebleIds] = useState<number[]>([]);
+  const [showInmuebleOtro, setShowInmuebleOtro] = useState(false);
+  const [inmuebleOtro, setInmuebleOtro] = useState("");
   const [asignadoUsuarioId, setAsignadoUsuarioId] = useState(String(userId));
   const [titulo, setTitulo] = useState("");
   const [visitanteNombre, setVisitanteNombre] = useState("");
@@ -48,7 +49,6 @@ export function useCitaForm({
   const [notas, setNotas] = useState("");
   const [estado, setEstado] = useState<CitaEstado>("programada");
   const [scheduledDateKey, setScheduledDateKey] = useState(dateKey);
-  const [inmuebles, setInmuebles] = useState<InmuebleRecord[]>([]);
   const [usuarios, setUsuarios] = useState<UsuarioRecord[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -58,11 +58,7 @@ export function useCitaForm({
 
   useEffect(() => {
     if (!open) return;
-    void Promise.all([
-      fetchInmuebles(token, { limit: 200 }),
-      fetchUsuarios(token),
-    ]).then(([inmueblesRes, usuariosRes]) => {
-      setInmuebles(inmueblesRes.items);
+    void fetchUsuarios(token).then((usuariosRes) => {
       setUsuarios(usuariosRes.items.filter((u) => u.activo));
     });
   }, [open, token]);
@@ -75,7 +71,9 @@ export function useCitaForm({
       setTipo(cita.tipo);
       setTime(normalizeCitaTime(parts.time));
       setDuracionMinutos(cita.duracionMinutos);
-      setInmuebleId(cita.inmuebleId ? String(cita.inmuebleId) : "");
+      setInmuebleIds(cita.inmuebleIds ?? (cita.inmuebleId ? [cita.inmuebleId] : []));
+      setInmuebleOtro(cita.inmuebleOtro ?? "");
+      setShowInmuebleOtro(Boolean(cita.inmuebleOtro?.trim()));
       setAsignadoUsuarioId(cita.asignadoUsuarioId ? String(cita.asignadoUsuarioId) : String(userId));
       setTitulo(cita.titulo ?? "");
       setVisitanteNombre(cita.visitanteNombre ?? "");
@@ -87,7 +85,9 @@ export function useCitaForm({
       setTipo("reunion");
       setTime("10:00");
       setDuracionMinutos(60);
-      setInmuebleId("");
+      setInmuebleIds([]);
+      setInmuebleOtro("");
+      setShowInmuebleOtro(false);
       setAsignadoUsuarioId(String(userId));
       setTitulo("");
       setVisitanteNombre("");
@@ -126,11 +126,21 @@ export function useCitaForm({
 
   const hasScheduleConflict = Boolean(scheduleConflict);
 
+  const resetVisitaInmuebles = useCallback(() => {
+    setInmuebleIds([]);
+    setInmuebleOtro("");
+    setShowInmuebleOtro(false);
+  }, []);
+
   const buildPayload = useCallback(() => ({
     tipo,
     programadaEn,
     duracionMinutos,
-    inmuebleId: tipo === "visita_inmueble" && inmuebleId ? Number(inmuebleId) : null,
+    inmuebleIds: tipo === "visita_inmueble" ? inmuebleIds : [],
+    inmuebleOtro:
+      tipo === "visita_inmueble" && showInmuebleOtro && inmuebleOtro.trim()
+        ? inmuebleOtro.trim()
+        : null,
     asignadoUsuarioId: asignadoUsuarioId ? Number(asignadoUsuarioId) : null,
     titulo: titulo.trim() || null,
     visitanteNombre: visitanteNombre.trim() || null,
@@ -139,9 +149,11 @@ export function useCitaForm({
   }), [
     asignadoUsuarioId,
     duracionMinutos,
-    inmuebleId,
+    inmuebleIds,
+    inmuebleOtro,
     notas,
     programadaEn,
+    showInmuebleOtro,
     tipo,
     titulo,
     visitanteNombre,
@@ -209,8 +221,13 @@ export function useCitaForm({
     setTime,
     duracionMinutos,
     setDuracionMinutos,
-    inmuebleId,
-    setInmuebleId,
+    inmuebleIds,
+    setInmuebleIds,
+    showInmuebleOtro,
+    setShowInmuebleOtro,
+    inmuebleOtro,
+    setInmuebleOtro,
+    resetVisitaInmuebles,
     asignadoUsuarioId,
     setAsignadoUsuarioId,
     titulo,
@@ -225,7 +242,6 @@ export function useCitaForm({
     setEstado,
     scheduledDateKey,
     setScheduledDateKey,
-    inmuebles,
     usuarios,
     error,
     saving,

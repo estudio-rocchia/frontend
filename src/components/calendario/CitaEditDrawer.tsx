@@ -25,14 +25,15 @@ import {
 } from "@/lib/calendar/labels";
 import { formatCitaTimeRange } from "@/lib/calendar/overlap";
 import { citaTipoLabel } from "@/lib/calendar/tipos";
+import { CitaInmueblesField } from "@/components/calendario/CitaInmueblesField";
 import {
   CitaContactFields,
   CitaHorarioFields,
-  CitaInmuebleSelect,
   CitaResponsableSelect,
   CitaTipoChips,
   FieldLabel,
 } from "@/components/calendario/CitaFormFields";
+import { citaInmueblesVisitLines } from "@/lib/calendar/inmueble-visita";
 import { useCitaForm } from "@/components/calendario/use-cita-form";
 import { formInputClass, interactiveFocusClass } from "@/lib/ui/interactive-focus";
 
@@ -160,9 +161,7 @@ function CitaEditHero({
     cita.visitanteNombre?.trim() ||
     [cita.persona?.nombre, cita.persona?.apellido].filter(Boolean).join(" ") ||
     null;
-  const inmuebleLabel = cita.inmueble
-    ? `${cita.inmueble.code}${cita.inmueble.title ? ` — ${cita.inmueble.title}` : ""}`
-    : null;
+  const inmuebleLines = citaInmueblesVisitLines(cita);
 
   return (
     <div className="relative overflow-hidden glass-card">
@@ -214,11 +213,11 @@ function CitaEditHero({
               }
             />
           ) : null}
-          {inmuebleLabel ? (
+          {inmuebleLines.length > 0 ? (
             <MetaTile
               icon={MapPin}
-              label="Inmueble"
-              value={inmuebleLabel}
+              label={inmuebleLines.length === 1 ? "Inmueble" : "Inmuebles"}
+              value={inmuebleLines.join(" · ")}
             />
           ) : null}
         </div>
@@ -386,17 +385,22 @@ export function CitaEditDrawer(props: CitaEditDrawerProps) {
                     tipo={form.tipo}
                     onChange={(value) => {
                       form.setTipo(value);
-                      if (value !== "visita_inmueble") form.setInmuebleId("");
+                      if (value !== "visita_inmueble") form.resetVisitaInmuebles();
                     }}
                   />
                 </div>
 
                 {form.tipo === "visita_inmueble" ? (
-                  <FieldLabel label="Inmueble">
-                    <CitaInmuebleSelect
-                      inmuebleId={form.inmuebleId}
-                      onChange={form.setInmuebleId}
-                      inmuebles={form.inmuebles}
+                  <FieldLabel label="Inmuebles">
+                    <CitaInmueblesField
+                      token={props.token}
+                      selectedIds={form.inmuebleIds}
+                      onSelectedIdsChange={form.setInmuebleIds}
+                      showOtro={form.showInmuebleOtro}
+                      onShowOtroChange={form.setShowInmuebleOtro}
+                      inmuebleOtro={form.inmuebleOtro}
+                      onInmuebleOtroChange={form.setInmuebleOtro}
+                      disabled={form.readOnly}
                     />
                   </FieldLabel>
                 ) : null}

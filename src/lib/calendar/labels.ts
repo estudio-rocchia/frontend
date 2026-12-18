@@ -94,10 +94,18 @@ export function formatSelectedDayLabel(dateKey: string): string {
 
 export function citaDisplayTitle(cita: CitaDetail): string {
   if (cita.titulo?.trim()) return cita.titulo.trim();
-  if (cita.tipo === "visita_inmueble" && cita.inmueble) {
-    const title = cita.inmueble.title?.trim();
-    return title ? `${cita.inmueble.code} — ${title}` : cita.inmueble.code;
-  }
+ if (cita.tipo === "visita_inmueble") {
+   const inmuebles = cita.inmuebles ?? (cita.inmueble ? [cita.inmueble] : []);
+   if (inmuebles.length === 1) {
+     const item = inmuebles[0];
+     const title = item.title?.trim();
+     return title ? `${item.code} — ${title}` : item.code;
+   }
+   if (inmuebles.length > 1) {
+     return `Visita · ${inmuebles.map((item) => item.code).join(", ")}`;
+   }
+   if (cita.inmuebleOtro?.trim()) return cita.inmuebleOtro.trim();
+ }
   if (cita.visitanteNombre?.trim()) return cita.visitanteNombre.trim();
   if (cita.persona) {
     const name = [cita.persona.nombre, cita.persona.apellido].filter(Boolean).join(" ");

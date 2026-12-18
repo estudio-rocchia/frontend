@@ -14,6 +14,7 @@ import {
   citaTipoChipClass,
 } from "@/lib/calendar/labels";
 import { parseDateKey } from "@/lib/calendar/month";
+import { citaInmueblesVisitLines } from "@/lib/calendar/inmueble-visita";
 import { citaTipoLabel } from "@/lib/calendar/tipos";
 import { interactiveFocusClass } from "@/lib/ui/interactive-focus";
 
@@ -121,12 +122,15 @@ export function CalendarioDayPanel({
                     <p className="mt-0.5 text-[11px] font-medium uppercase tracking-wide opacity-70">
                       {citaTipoLabel(cita.tipo)}
                     </p>
-                    {cita.tipo === "visita_inmueble" && cita.inmueble ? (
-                      <p className="mt-1.5 flex items-center gap-1.5 text-xs opacity-80">
-                        <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                        {cita.inmueble.code}
-                        {cita.inmueble.title ? ` — ${cita.inmueble.title}` : ""}
-                      </p>
+                    {cita.tipo === "visita_inmueble" && citaInmueblesVisitLines(cita).length > 0 ? (
+                      <div className="mt-1.5 flex flex-col gap-1 text-xs opacity-80">
+                        {citaInmueblesVisitLines(cita).map((line) => (
+                          <p key={line} className="flex items-center gap-1.5">
+                            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                            {line}
+                          </p>
+                        ))}
+                      </div>
                     ) : null}
                     {cita.asignadoUsuario ? (
                       <p className="mt-1 flex items-center gap-1.5 text-xs opacity-80">
