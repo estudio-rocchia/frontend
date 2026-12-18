@@ -1604,7 +1604,6 @@ export interface IngresosEstudio {
   honorariosVisas: MontosMoneda;
   honorariosJuridicos: MontosMoneda;
   cobrosVentas: MontosMoneda;
-  mora: MontosMoneda;
   total: MontosMoneda;
 }
 

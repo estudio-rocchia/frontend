@@ -249,7 +249,6 @@ export function CierreBalanceView() {
       { label: "Honorarios visas", montos: i.honorariosVisas },
       { label: "Honorarios jurídicos", montos: i.honorariosJuridicos },
       { label: "Cobros ventas", montos: i.cobrosVentas },
-      { label: "Mora y otros", montos: i.mora },
       { label: "Total ingresos del estudio", montos: i.total, emphasis: true },
     ];
   }, [reporte]);

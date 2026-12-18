@@ -966,7 +966,7 @@ export function BalanceScopeHelp({ className = "" }: { className?: string }) {
       <ul className="mt-2 space-y-1.5 text-[11px] leading-snug text-text-secondary">
         <li>
           <strong className="font-medium text-text-primary">Ingresos del estudio</strong> (arriba): honorarios
-          de administración, visas, jurídico, ventas y mora.
+          de administración (sobre alquiler más mora cobrada), visas, jurídico y ventas.
         </li>
         <li>
           <strong className="font-medium text-text-primary">Alquileres liquidados</strong>: flujo administrado;

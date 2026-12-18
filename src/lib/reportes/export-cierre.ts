@@ -24,7 +24,6 @@ export function exportCierreCsv(reporte: CierreReporte) {
     ["Honorarios visas", ing.honorariosVisas],
     ["Honorarios jurídicos", ing.honorariosJuridicos],
     ["Cobros ventas", ing.cobrosVentas],
-    ["Mora", ing.mora],
     ["Total", ing.total],
   ];
   for (const [label, montos] of ingresosRows) {
