@@ -7,7 +7,7 @@ import { CitaScheduleConflict } from "@/components/calendario/CitaScheduleConfli
 import { CitaTimePicker } from "@/components/calendario/CitaTimePicker";
 import { NumericSelect } from "@/components/ui/NumericSelect";
 import { RocchiaDateField } from "@/components/ui/RocchiaDateField";
-import type { CitaDetail, CitaTipo, InmuebleRecord, UsuarioRecord } from "@/lib/api/types";
+import type { CitaDetail, CitaTipo, UsuarioRecord } from "@/lib/api/types";
 import { citaDurationLabel } from "@/lib/calendar/labels";
 import { CITA_TIPOS, citaTipoLabel } from "@/lib/calendar/tipos";
 import { formInputClass, interactiveFocusClass } from "@/lib/ui/interactive-focus";
@@ -182,34 +182,6 @@ export function CitaResponsableSelect({
       onChange={(id) => id != null && onChange(String(id))}
       disabled={disabled}
       options={usuarios.map((user) => ({ value: user.id, label: user.username }))}
-    />
-  );
-}
-
-export function CitaInmuebleSelect({
-  inmuebleId,
-  onChange,
-  inmuebles,
-  disabled,
-}: {
-  inmuebleId: string;
-  onChange: (value: string) => void;
-  inmuebles: InmuebleRecord[];
-  disabled?: boolean;
-}) {
-  const selectedId = Number(inmuebleId);
-  return (
-    <NumericSelect
-      value={Number.isFinite(selectedId) && selectedId > 0 ? selectedId : null}
-      onChange={(id) => onChange(id != null ? String(id) : "")}
-      disabled={disabled}
-      allowEmpty
-      emptyLabel="Seleccionar inmueble…"
-      placeholder="Seleccionar inmueble…"
-      options={inmuebles.map((item) => ({
-        value: item.id,
-        label: `${item.code}${item.title ? ` — ${item.title}` : ""}`,
-      }))}
     />
   );
 }

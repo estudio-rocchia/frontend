@@ -1319,10 +1319,27 @@ export type CitaEstado = "programada" | "confirmada" | "realizada" | "cancelada"
 
 export type CitaTipo = "visita_inmueble" | "visa" | "juridico" | "reunion" | "otro";
 
+export interface CitaInmuebleSummary {
+  id: number;
+  code: string;
+  title: string | null;
+  calle: string | null;
+  numero: string | null;
+  referencia: string | null;
+  direccion: string | null;
+  displayLabel: string | null;
+}
+
+export interface CitaInmuebleVisitaOption extends CitaInmuebleSummary {
+  propietarios: string[];
+}
+
 export interface CitaDetail {
   id: number;
   tipo: CitaTipo;
   inmuebleId: number | null;
+  inmuebleIds: number[];
+  inmuebleOtro: string | null;
   personaId: number | null;
   asignadoUsuarioId: number | null;
   creadoPorUsuarioId: number;
@@ -1336,7 +1353,8 @@ export interface CitaDetail {
   creadoEn: string;
   actualizadoEn: string;
   canceladaEn: string | null;
-  inmueble: { id: number; code: string; title: string | null } | null;
+  inmueble: CitaInmuebleSummary | null;
+  inmuebles: CitaInmuebleSummary[];
   persona: { id: number; nombre: string | null; apellido: string | null; phone: string | null } | null;
   asignadoUsuario: { id: number; username: string } | null;
   creadoPorUsuario: { id: number; username: string };
@@ -1345,6 +1363,8 @@ export interface CitaDetail {
 export interface CreateCitaInput {
   tipo: CitaTipo;
   inmuebleId?: number | null;
+  inmuebleIds?: number[];
+  inmuebleOtro?: string | null;
   personaId?: number | null;
   asignadoUsuarioId?: number | null;
   titulo?: string | null;
@@ -1358,6 +1378,8 @@ export interface CreateCitaInput {
 export interface UpdateCitaInput {
   tipo?: CitaTipo;
   inmuebleId?: number | null;
+  inmuebleIds?: number[];
+  inmuebleOtro?: string | null;
   personaId?: number | null;
   asignadoUsuarioId?: number | null;
   titulo?: string | null;

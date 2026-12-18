@@ -1360,6 +1360,22 @@ export function fetchRecordatorios(token: string, params: { desde: string; hasta
   return apiRequest<{ items: RecordatorioPlazo[] }>(`/expedientes/recordatorios?${query}`, { token });
 }
 
+export function fetchCitaInmueblesVisita(
+  token: string,
+  params?: { q?: string; includeIds?: number[]; limit?: number; offset?: number },
+) {
+  const query = new URLSearchParams();
+  if (params?.q?.trim()) query.set("q", params.q.trim());
+  if (params?.includeIds?.length) query.set("includeIds", params.includeIds.join(","));
+  if (params?.limit !== undefined) query.set("limit", String(params.limit));
+  if (params?.offset !== undefined) query.set("offset", String(params.offset));
+  const suffix = query.toString();
+  return apiRequest<{ items: import("./types").CitaInmuebleVisitaOption[] }>(
+    `/citas/inmuebles-visita${suffix ? `?${suffix}` : ""}`,
+    { token },
+  );
+}
+
 export function fetchCitas(
   token: string,
   params: { desde: string; hasta: string; incluirCanceladas?: boolean },

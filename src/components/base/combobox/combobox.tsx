@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { ComponentType, ReactNode, Ref } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ComponentType, CSSProperties, ReactNode, Ref, UIEvent } from "react";
 import {
   Button as AriaButton,
   ComboBox as AriaComboBox,
@@ -15,6 +15,7 @@ import type {
   ComboBoxProps as AriaComboBoxProps,
   ListBoxItemProps as AriaListBoxItemProps,
   ListBoxSectionProps as AriaListBoxSectionProps,
+  PopoverProps as AriaPopoverProps,
 } from "react-aria-components";
 import { RiCheckLine } from "@remixicon/react";
 import { MENU_ITEM, MENU_ITEM_ACTIVE, MENU_ITEMS_CONTAINER, MENU_POPOVER_SURFACE } from "@/components/base/dropdown/menu-styles";
@@ -24,6 +25,11 @@ import { Label } from "@/components/base/input/label";
 import { useDirection } from "@/components/foundations/direction/direction";
 import { ChevronDownSmall } from "@/components/foundations/icons/chevrons";
 import { ScrollFade, useScrollFade } from "@/components/foundations/scroll-fade/scroll-fade";
+import {
+  applyListClientHeight,
+  computeFittedListHeight,
+} from "@/lib/ui/listbox-option-span-height";
+import { createListboxScrollSnapOnScroll } from "@/lib/ui/listbox-scroll-snap";
 import { useOverlayPortalContainer } from "@/lib/ui/overlay-portal";
 import { cx } from "@/utils/cx";
 
@@ -49,6 +55,10 @@ import { cx } from "@/utils/cx";
 type IconComponent = ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
 
 export interface ComboBoxProps<T extends object> extends Omit<AriaComboBoxProps<T>, "children" | "className"> {
+  /** Controlled open state for the list popover. */
+  isOpen?: boolean;
+  /** Uncontrolled initial open state. */
+  defaultOpen?: boolean;
   label?: ReactNode;
   /** Help text under the field; shown in the error colour while invalid. */
   hint?: ReactNode;
@@ -61,6 +71,30 @@ export interface ComboBoxProps<T extends object> extends Omit<AriaComboBoxProps<
   className?: string;
   /** Classes on the list's popover. */
   popoverClassName?: string;
+  /** Flip the popover when near the viewport edge. Default true. */
+  popoverShouldFlip?: boolean;
+  /** Anchor placement for the popover; default follows React Aria (below the field). */
+  popoverPlacement?: AriaPopoverProps["placement"];
+  /** Extra classes on the scrollable list (default max height is 240px). */
+  listClassName?: string;
+  /**
+   * Size the list to the popover height React Aria computes from available space
+   * below the field (use with `popoverShouldFlip={false}`). Default false.
+   */
+  listFillsPopover?: boolean;
+  /** Cap list height to this many pixels of space below the trigger. */
+  popoverMaxHeight?: number;
+  /** Extra inline styles on the popover (merged after trigger width). */
+  popoverStyle?: CSSProperties;
+  /** Progressive top blur while the list scrolls. Default true. */
+  listShowScrollFade?: boolean;
+  /** Snap scroll positions to whole option rows (proximity). Default false. */
+  listSnapToItems?: boolean;
+  /**
+   * On open and when `items` changes, size the list to the largest option-aligned
+   * span that fits below the field (see computeFittedListHeight). Default false.
+   */
+  listFitToOptionSpans?: boolean;
   children: ReactNode | ((item: T) => ReactNode);
   ref?: Ref<HTMLDivElement>;
 }
@@ -74,6 +108,15 @@ export function ComboBox<T extends object>({
   emptyMessage = "No results",
   className,
   popoverClassName,
+  popoverShouldFlip = true,
+  popoverPlacement,
+  listClassName,
+  listFillsPopover = false,
+  popoverMaxHeight,
+  popoverStyle,
+  listShowScrollFade = true,
+  listSnapToItems = false,
+  listFitToOptionSpans = false,
   children,
   ref,
   ...props
@@ -82,7 +125,30 @@ export function ComboBox<T extends object>({
   const overlayPortal = useOverlayPortalContainer();
   const fieldRef = useRef<HTMLDivElement>(null);
   const fade = useScrollFade();
+  const queueListboxSnap = useMemo(
+    () => (listSnapToItems ? createListboxScrollSnapOnScroll() : null),
+    [listSnapToItems],
+  );
+  const listRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const [fieldWidth, setFieldWidth] = useState<number>();
+  const [fittedListSize, setFittedListSize] = useState<
+    { clientHeight: number; styleHeight: number; popoverHeight: number } | undefined
+  >();
+  const listLayoutKey = listFitToOptionSpans ? props.items : undefined;
+  /** p-2 (16px) + 1px border per edge on the shared menu popover surface. */
+  const popoverListChrome = 18;
+
+  function measurePopoverListViewport(list: HTMLElement): number {
+    const wrap = list.parentElement;
+    if (wrap && wrap.clientHeight > 0) return wrap.clientHeight;
+    return Math.max(80, (popoverMaxHeight ?? 400) - popoverListChrome);
+  }
+
+  function handleListScroll(event: UIEvent<HTMLElement>) {
+    if (listShowScrollFade) fade.onScroll(event);
+    queueListboxSnap?.(event.currentTarget);
+  }
 
   useEffect(() => {
     const field = fieldRef.current;
@@ -91,6 +157,55 @@ export function ComboBox<T extends object>({
     observer.observe(field);
     return () => observer.disconnect();
   }, []);
+
+  useLayoutEffect(() => {
+    if (!listFitToOptionSpans || props.isOpen !== true) {
+      setFittedListSize(undefined);
+      return;
+    }
+
+    const measure = () => {
+      const list = listRef.current;
+      const popover = popoverRef.current;
+      if (!list || !popover) return;
+
+      const previousListHeight = list.style.height;
+      const previousPopoverHeight = popover.style.height;
+      list.style.height = "";
+      if (popoverMaxHeight != null) {
+        popover.style.height = `${popoverMaxHeight}px`;
+      }
+
+      void popover.offsetHeight;
+      const available = measurePopoverListViewport(list);
+      const target = computeFittedListHeight(list, available);
+      const size = applyListClientHeight(list, target);
+
+      list.style.height = previousListHeight;
+      popover.style.height = previousPopoverHeight;
+
+      const chrome = Math.max(
+        popoverListChrome,
+        popover.offsetHeight - (list.parentElement?.offsetHeight ?? 0),
+      );
+      const next = {
+        ...size,
+        popoverHeight: size.styleHeight + chrome,
+      };
+      setFittedListSize((prev) =>
+        prev?.clientHeight === next.clientHeight &&
+        prev.styleHeight === next.styleHeight &&
+        prev.popoverHeight === next.popoverHeight
+          ? prev
+          : next,
+      );
+      list.scrollTop = 0;
+    };
+
+    measure();
+    const raf = requestAnimationFrame(measure);
+    return () => cancelAnimationFrame(raf);
+  }, [listFitToOptionSpans, props.isOpen, popoverMaxHeight, listLayoutKey, popoverListChrome]);
 
   return (
     <AriaComboBox
@@ -129,26 +244,67 @@ export function ComboBox<T extends object>({
           />
           {hint ? <HintText isInvalid={isInvalid}>{hint}</HintText> : null}
           <AriaPopover
+            ref={popoverRef}
             triggerRef={fieldRef}
             dir={direction}
             offset={8}
-            shouldFlip
+            placement={popoverPlacement}
+            shouldFlip={popoverShouldFlip}
+            maxHeight={popoverMaxHeight}
             containerPadding={16}
             UNSTABLE_portalContainer={overlayPortal}
-            style={{ width: fieldWidth }}
-            className={cx(MENU_POPOVER_SURFACE, "flex flex-col overflow-hidden p-2", popoverClassName)}
+            style={{
+              width: fieldWidth,
+              minWidth: fieldWidth,
+              maxWidth: fieldWidth,
+              ...(listFitToOptionSpans && fittedListSize != null
+                ? { height: fittedListSize.popoverHeight }
+                : null),
+              ...popoverStyle,
+            }}
+            className={cx(
+              MENU_POPOVER_SURFACE,
+              "flex flex-col overflow-hidden p-2",
+              listFillsPopover &&
+                !listFitToOptionSpans &&
+                "min-h-0 max-h-[inherit] max-w-none",
+              popoverClassName,
+            )}
           >
-            <div className="relative flex min-h-0 flex-col">
+            <div className="relative flex min-h-0 min-w-0 flex-col overflow-hidden">
               <AriaListBox
-                onScroll={fade.onScroll}
+                ref={listRef}
+                onScroll={listShowScrollFade || listSnapToItems ? handleListScroll : undefined}
                 renderEmptyState={() => (
                   <div className="px-2 py-2 text-body-medium text-text-tertiary">{emptyMessage}</div>
                 )}
-                className={cx(MENU_ITEMS_CONTAINER, "max-h-[240px] min-h-0 overflow-y-auto overscroll-contain")}
+                style={
+                  listFitToOptionSpans && fittedListSize != null
+                    ? {
+                        height: `${fittedListSize.styleHeight}px`,
+                        maxHeight: Math.max(
+                          80,
+                          (popoverMaxHeight ?? 400) - popoverListChrome,
+                        ),
+                      }
+                    : undefined
+                }
+                className={cx(
+                  MENU_ITEMS_CONTAINER,
+                  listFillsPopover && !listFitToOptionSpans
+                    ? "max-h-[inherit] min-h-0 overflow-y-auto overscroll-contain outline-none"
+                    : listFitToOptionSpans
+                      ? "min-h-0 overflow-y-auto overscroll-contain outline-none"
+                      : "max-h-[240px] min-h-0 overflow-y-auto overscroll-contain",
+                  listSnapToItems &&
+                    !listFitToOptionSpans &&
+                    "[scrollbar-gutter:stable]",
+                  listClassName,
+                )}
               >
                 {children}
               </AriaListBox>
-              <ScrollFade progress={fade.progress} />
+              {listShowScrollFade ? <ScrollFade progress={fade.progress} /> : null}
             </div>
           </AriaPopover>
         </>

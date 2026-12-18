@@ -4,10 +4,10 @@ import { Modal } from "@/components/ui/Modal";
 import { ButtonOutline, ButtonPrimary } from "@/components/ui/Button";
 import { FormSection } from "@/components/ui/FormLayout";
 import { formatSelectedDayLabel } from "@/lib/calendar/labels";
+import { CitaInmueblesField } from "@/components/calendario/CitaInmueblesField";
 import {
   CitaContactFields,
   CitaHorarioFields,
-  CitaInmuebleSelect,
   CitaResponsableSelect,
   CitaTipoChips,
   FieldLabel,
@@ -59,7 +59,7 @@ export function CitaCreateModal(props: CitaCreateModalProps) {
             tipo={form.tipo}
             onChange={(value) => {
               form.setTipo(value);
-              if (value !== "visita_inmueble") form.setInmuebleId("");
+              if (value !== "visita_inmueble") form.resetVisitaInmuebles();
             }}
           />
         </FormSection>
@@ -98,14 +98,19 @@ export function CitaCreateModal(props: CitaCreateModalProps) {
         </FormSection>
 
         {form.tipo === "visita_inmueble" ? (
-          <FormSection title="Inmueble" description="Indicá qué propiedad se visita.">
-            <FieldLabel label="Inmueble">
-              <CitaInmuebleSelect
-                inmuebleId={form.inmuebleId}
-                onChange={form.setInmuebleId}
-                inmuebles={form.inmuebles}
-              />
-            </FieldLabel>
+          <FormSection
+            title="Inmuebles"
+            description="Podés agregar varios inmuebles registrados o describir uno con la opción Otro."
+          >
+            <CitaInmueblesField
+              token={props.token}
+              selectedIds={form.inmuebleIds}
+              onSelectedIdsChange={form.setInmuebleIds}
+              showOtro={form.showInmuebleOtro}
+              onShowOtroChange={form.setShowInmuebleOtro}
+              inmuebleOtro={form.inmuebleOtro}
+              onInmuebleOtroChange={form.setInmuebleOtro}
+            />
           </FormSection>
         ) : null}
 
