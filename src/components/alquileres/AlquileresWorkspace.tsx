@@ -293,7 +293,7 @@ export function AlquileresWorkspace() {
             montoMoraFijo: moraPayload.montoMoraFijo,
             montoDeposito: depositAmount,
             codigoMonedaDeposito: form.currency,
-            enAdministracion: false,
+            enAdministracion: selectedContrato.enAdministracion,
             renewalOfContratoId: selectedContrato.id,
             notas: `Renovación del contrato #${selectedContrato.id}.`,
           });
@@ -732,6 +732,7 @@ export function AlquileresWorkspace() {
             montoDeposito: depositAmount,
             codigoMonedaDeposito: form.currency,
             garantes: garanteIds.map((personaId) => ({ personaId })),
+            enAdministracion: inmueble.enAdministracion ?? false,
           });
           break;
         } catch (err) {

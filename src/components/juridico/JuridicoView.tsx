@@ -18,7 +18,7 @@ import { useListRefreshTransition } from "@/lib/ui/use-list-refresh-transition";
 import { useAuth } from "@/context/auth-context";
 import { ApiError, createExpediente, fetchExpedientes, fetchJuridicoResumen, fetchPlantillas } from "@/lib/api";
 import type { PersonaRecord } from "@/lib/api/types";
-import { formatDateDisplay, personaDisplayName } from "@/lib/format";
+import { formatDateDisplay, parseAmountInput, personaDisplayName } from "@/lib/format";
 import {
   ENLACE_JUSTICIA_CHACO,
   ENLACE_RPI,
@@ -28,6 +28,8 @@ import {
   type EstadoExpediente,
   type ExpedienteListItem,
   type JuridicoResumen,
+  expedienteFinanzasEtiqueta,
+  type ModalidadPagoExpediente,
   type RamaExpediente,
 } from "@/lib/juridico/model";
 import { pagePaddingClass } from "@/lib/layout";
@@ -35,7 +37,7 @@ import { useSyncScope } from "@/lib/sync/use-sync-scope";
 import { interactiveFocusClass } from "@/lib/ui/interactive-focus";
 import { kpiTone } from "@/lib/ui/kpi-tones";
 
-const tableHeaders = ["Expediente", "Rama", "Estado", "Inicio", "Próximo plazo"];
+const tableHeaders = ["Expediente", "Rama", "Estado", "Inicio", "Honorarios", "Próximo plazo"];
 const ramasFijas: Array<"sucesion" | "familia"> = ["sucesion", "familia"];
 const estadosExpediente = Object.keys(ESTADO_LABEL) as EstadoExpediente[];
 
@@ -64,6 +66,10 @@ export function JuridicoView() {
   const [ramaLibre, setRamaLibre] = useState(false);
   const [ramasCreadas, setRamasCreadas] = useState<string[]>([]);
   const [caratula, setCaratula] = useState("");
+  const [precioOpcional, setPrecioOpcional] = useState(false);
+  const [montoPrecio, setMontoPrecio] = useState("");
+  const [codigoMoneda, setCodigoMoneda] = useState<"ARS" | "USD">("ARS");
+  const [modalidadPago, setModalidadPago] = useState<ModalidadPagoExpediente>("contado");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -186,6 +192,10 @@ export function JuridicoView() {
     setFormError(null);
     setSelectedClientes([]);
     setPrincipalId(null);
+    setPrecioOpcional(false);
+    setMontoPrecio("");
+    setCodigoMoneda("ARS");
+    setModalidadPago("contado");
   }
 
   async function handleCreate() {
@@ -200,12 +210,21 @@ export function JuridicoView() {
     setSaving(true);
     setFormError(null);
     try {
+      const monto = precioOpcional && montoPrecio.trim() ? parseAmountInput(montoPrecio) : null;
+      if (precioOpcional && montoPrecio.trim() && (monto == null || monto <= 0)) {
+        setFormError("Indicá un monto válido para el precio");
+        setSaving(false);
+        return;
+      }
       const created = await createExpediente(token, {
         personaIds: selectedClientes.map((item) => item.id),
         personaPrincipalId: principalId,
         rama,
         ramaDetalle: rama === "otra" ? ramaDetalle.trim() : null,
         caratula: caratula.trim() || null,
+        ...(monto != null
+          ? { montoPrecio: monto, codigoMoneda, modalidadPago }
+          : {}),
       });
       router.push(`/juridico/${created.id}`);
     } catch (err) {
@@ -413,6 +432,9 @@ export function JuridicoView() {
                       <EstadoBadge estado={item.estado} />
                     </td>
                     <td className="px-5 py-3 text-[13px] text-text-primary">{formatDateDisplay(item.abiertoEn)}</td>
+                    <td className="px-5 py-3 text-[13px] text-text-secondary">
+                      {expedienteFinanzasEtiqueta(item) ?? "—"}
+                    </td>
                     <td className="px-5 py-3">
                       <PlazoCell item={item} relativo={relativo} />
                     </td>
@@ -450,6 +472,14 @@ export function JuridicoView() {
         onElegirRama={elegirRama}
         onRamaDetalleChange={setRamaDetalle}
         onCaratulaChange={setCaratula}
+        precioOpcional={precioOpcional}
+        onPrecioOpcionalChange={setPrecioOpcional}
+        montoPrecio={montoPrecio}
+        onMontoPrecioChange={setMontoPrecio}
+        codigoMoneda={codigoMoneda}
+        onCodigoMonedaChange={setCodigoMoneda}
+        modalidadPago={modalidadPago}
+        onModalidadPagoChange={setModalidadPago}
         onAuthError={logout}
       />
     </div>
@@ -484,6 +514,9 @@ function ExpedienteCard({ item }: { item: ExpedienteListItem }) {
         <EstadoBadge estado={item.estado} />
       </div>
       <ExpedienteSubtitulo item={item} className="text-xs text-text-secondary" />
+      {expedienteFinanzasEtiqueta(item) ? (
+        <p className="text-xs font-medium text-text-secondary">{expedienteFinanzasEtiqueta(item)}</p>
+      ) : null}
       <div className="mt-auto flex min-w-0 items-center gap-3 text-xs text-text-secondary">
         <span className="min-w-0 truncate" title={rama}>
           {rama}

@@ -72,6 +72,7 @@ function tableItem(
     montoMoraFijo: null,
     montoDeposito: "450000.00",
     codigoMonedaDeposito: "ARS",
+    enAdministracion: patch.enAdministracion ?? true,
     estado: patch.estado ?? "active",
     renewalOfContratoId: patch.renewalOfContratoId ?? null,
     rescisionEn: patch.rescisionEn ?? null,
@@ -399,6 +400,7 @@ function buildRichFichaBundle9001(): BreakUiFichaBundle {
     montoMoraFijo: null,
     montoDeposito: BREAK_UI.hugeMoney,
     codigoMonedaDeposito: "ARS",
+    enAdministracion: true,
     estado: "active",
     inmueble: {
       id: 8001,
@@ -522,6 +524,7 @@ function buildFichaBundleFromTableItem(item: ContratoTableItem): BreakUiFichaBun
     montoMoraFijo: item.montoMoraFijo,
     montoDeposito: item.montoDeposito,
     codigoMonedaDeposito: item.codigoMonedaDeposito,
+    enAdministracion: item.enAdministracion,
     estado: item.estado,
     inmueble: {
       id: item.inmuebleId,

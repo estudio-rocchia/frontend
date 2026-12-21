@@ -96,6 +96,23 @@ export function ContractResumenSection({
           <div className={resumenFieldGridClass}>
             <ResumenField label="Código" value={detail.propertyCode} />
             <ResumenField label="Estado" value={detail.estado} statusVariant={contractEstadoVariant(detail.estado)} />
+            <ResumenField
+              label="Honorarios de administración"
+              value={detail.honorariosAdministracion}
+              span={2}
+            />
+            <ResumenField
+              label="Liquidación mensual al propietario"
+              value={
+                contrato
+                  ? contrato.enAdministracion
+                    ? "Sí — aparece en Liquidar a propietario"
+                    : "No — cobrá alquiler pero no liquida en este módulo"
+                  : "—"
+              }
+              statusVariant={contrato?.enAdministracion ? "success" : "warning"}
+              span={2}
+            />
             <ResumenField label="Propiedad" value={detail.property} span={2} />
             <ResumenField label="Ubicación" value={detail.propertyLocation} span={2} />
             {detail.contractNotes ? (

@@ -24,28 +24,32 @@ function currentPeriod() {
   return { anio: now.getFullYear(), mes: now.getMonth() + 1 };
 }
 
-function formatInmueblesConCobro(conCobro: number, total: number): string {
-  if (total <= 1) {
-    return `${conCobro} inmueble${conCobro === 1 ? "" : "s"}`;
+function inmueblesPendientesLabel(owner: PropietarioAdministracionSummary): string {
+  const pendientes = owner.inmueblesPendientesLiquidacion ?? owner.inmueblesConCobroMes;
+  const total = owner.inmueblesEnAdministracion;
+  if (total > 1) {
+    return `${pendientes}/${total} inmuebles`;
   }
-  return `${conCobro} de ${total} inmuebles`;
+  return pendientes === 1 ? "1 inmueble" : `${pendientes} inmuebles`;
 }
 
-function liquidacionEstadoLabel(
-  estado: PropietarioAdministracionSummary["liquidacionEstado"],
-): string {
-  switch (estado) {
-    case "draft":
-      return "Ya hay un borrador para este período";
-    case "issued":
-      return "Ya hay una liquidación emitida para este período";
-    case "delivered":
-      return "Ya hay una liquidación entregada para este período";
-    case "cancelled":
-      return "Hay una liquidación cancelada para este período";
-    default:
-      return "Ya hay una liquidación para este período";
+function propietarioOptionLabel(owner: PropietarioAdministracionSummary): string {
+  const monto = owner.alquileresPendientesLiquidacion ?? owner.alquileresCobradosMes;
+  return `${owner.displayName} · ${formatMoney(monto, normalizeCurrency(owner.codigoMoneda))} · ${inmueblesPendientesLabel(owner)}`;
+}
+
+function propietarioDetalle(owner: PropietarioAdministracionSummary, borradorAbierto: boolean): string | null {
+  const pendientes = owner.inmueblesPendientesLiquidacion ?? owner.inmueblesConCobroMes;
+  const yaLiquidados = owner.inmueblesConCobroMes - pendientes;
+  if (borradorAbierto) {
+    return `Honorarios ${owner.porcentajeAdministracion}% · borrador abierto`;
   }
+  if (yaLiquidados > 0) {
+    return yaLiquidados === 1
+      ? "1 inmueble ya liquidado en el mes"
+      : `${yaLiquidados} inmuebles ya liquidados en el mes`;
+  }
+  return null;
 }
 
 export function LiquidacionPropietarioModal({
@@ -185,7 +189,7 @@ export function LiquidacionPropietarioModal({
 
   const primaryActionLabel = (() => {
     if (liquidacion) {
-      return isDraftLiquidacion ? "Emitir PDF" : "Descargar PDF";
+      return isDraftLiquidacion ? "Emitir y entregar" : "Descargar PDF";
     }
     if (hasExistingLiquidacion) {
       return existingLiquidacionEstado === "draft" ? "Abrir borrador" : "Abrir liquidación";
@@ -243,32 +247,12 @@ export function LiquidacionPropietarioModal({
               }
               options={owners.map((owner) => ({
                 value: owner.personaId,
-                label: `${owner.displayName} — ${owner.porcentajeAdministracion}% — ${formatMoney(
-                  owner.alquileresCobradosMes,
-                  normalizeCurrency(owner.codigoMoneda),
-                )} en alquileres cobrados (${formatInmueblesConCobro(
-                  owner.inmueblesConCobroMes,
-                  owner.inmueblesEnAdministracion,
-                )})`,
+                label: propietarioOptionLabel(owner),
               }))}
             />
             {selectedOwner ? (
               <p className="text-sm text-text-secondary">
-                {formatInmueblesConCobro(
-                  selectedOwner.inmueblesConCobroMes,
-                  selectedOwner.inmueblesEnAdministracion,
-                )}{" "}
-                con alquiler cobrado en el período · honorarios{" "}
-                {selectedOwner.porcentajeAdministracion}%
-                {hasExistingLiquidacion ? (
-                  <>
-                    {" "}
-                    ·{" "}
-                    <span className="font-medium text-primary">
-                      {liquidacionEstadoLabel(existingLiquidacionEstado)}
-                    </span>
-                  </>
-                ) : null}
+                {propietarioDetalle(selectedOwner, hasExistingLiquidacion)}
               </p>
             ) : null}
           </>
@@ -277,7 +261,13 @@ export function LiquidacionPropietarioModal({
             <div className="rounded border border-border bg-bg-subtle p-3 text-sm">
               <p className="font-medium">{liquidacion.propietario?.displayName ?? "Propietario"}</p>
               <p className="text-text-secondary">
-                {liquidacion.liquidacionNumber} · {liquidacion.estado === "draft" ? "Borrador" : "Emitida"} ·
+                {liquidacion.liquidacionNumber} ·{" "}
+                {liquidacion.estado === "draft"
+                  ? "Borrador"
+                  : liquidacion.estado === "issued" || liquidacion.estado === "delivered"
+                    ? "Entregada"
+                    : liquidacion.estado}{" "}
+                ·
                 Entrega {formatMoney(liquidacion.totalEntrega, liquidacionMoneda)}
               </p>
               <ul className="mt-2 list-disc pl-5">

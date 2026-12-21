@@ -1,9 +1,12 @@
 import type {
+  EmitirReciboExpedienteInput,
   EstadoExpediente,
   EstadoTramiteRpi,
   ExpedienteDetail,
   ExpedienteListItem,
+  ModalidadPagoExpediente,
   RecordatorioPlazo,
+  ReciboExpediente,
   FichaPuntoLibre,
   FichaSucesion,
   JuridicoResumen,
@@ -1620,6 +1623,9 @@ export function createExpediente(
     estado?: EstadoExpediente;
     abiertoEn?: string;
     notas?: string | null;
+    montoPrecio?: number | null;
+    codigoMoneda?: "ARS" | "USD" | null;
+    modalidadPago?: ModalidadPagoExpediente | null;
   },
 ) {
   return apiRequest<ExpedienteDetail>("/expedientes", {
@@ -1654,6 +1660,9 @@ export function updateExpediente(
     estado?: EstadoExpediente;
     abiertoEn?: string;
     notas?: string | null;
+    montoPrecio?: number | null;
+    codigoMoneda?: "ARS" | "USD" | null;
+    modalidadPago?: ModalidadPagoExpediente | null;
   },
 ) {
   return apiRequest<ExpedienteDetail>(`/expedientes/${id}`, {
@@ -1661,6 +1670,29 @@ export function updateExpediente(
     token,
     body: JSON.stringify(body),
   });
+}
+
+export function getExpedienteRecibos(token: string, expedienteId: number) {
+  return apiRequest<{ items: ReciboExpediente[] }>(`/expedientes/${expedienteId}/recibos`, { token });
+}
+
+export function createExpedienteRecibo(token: string, expedienteId: number, body: EmitirReciboExpedienteInput) {
+  return apiRequest<ExpedienteDetail>(`/expedientes/${expedienteId}/recibos`, {
+    method: "POST",
+    token,
+    body: JSON.stringify(body),
+  });
+}
+
+export function anularExpedienteRecibo(token: string, reciboId: number) {
+  return apiRequest<ExpedienteDetail>(`/expedientes/recibos/${reciboId}/anular`, {
+    method: "POST",
+    token,
+  });
+}
+
+export function downloadExpedienteReciboPdf(token: string, reciboId: number) {
+  return apiBlobWithFilename(`/expedientes/recibos/${reciboId}/pdf`, token);
 }
 
 export function saveFichaSucesion(token: string, id: number, ficha: FichaSucesion) {

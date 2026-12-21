@@ -178,7 +178,9 @@ export interface PropietarioAdministracionSummary {
   porcentajeAdministracion: string;
   inmueblesEnAdministracion: number;
   inmueblesConCobroMes: number;
+  inmueblesPendientesLiquidacion: number;
   alquileresCobradosMes: string;
+  alquileresPendientesLiquidacion: string;
   codigoMoneda: string;
   liquidacionExistenteId: number | null;
   liquidacionEstado: "draft" | "issued" | "delivered" | "cancelled" | null;
@@ -335,15 +337,16 @@ export interface PersonaRecord {
 }
 
 export interface InmuebleRecord {
-  id: number;
-  code: string;
-  title: string | null;
-  displayLabel: string;
-  calle: string | null;
-  numero: string | null;
-  referencia: string | null;
-  direccion: string | null;
-  localidadId: number;
+ id: number;
+ code: string;
+ title: string | null;
+ displayLabel: string;
+ calle: string | null;
+ numero: string | null;
+ referencia: string | null;
+ direccion: string | null;
+ localidadId: number;
+ enAdministracion?: boolean;
 }
 
 export interface ContratoRecord {
@@ -364,6 +367,7 @@ export interface ContratoRecord {
   montoMoraFijo: string | null;
   montoDeposito: string | null;
   codigoMonedaDeposito: string | null;
+  enAdministracion: boolean;
   estado: "active" | "finished" | "terminated";
   renewalOfContratoId?: number | null;
   notas?: string | null;
@@ -936,15 +940,16 @@ export interface DashboardResumen {
 }
 
 export interface InmuebleFichaPropietario {
-  id: number;
-  personaId: number;
-  nombre?: string | null;
-  apellido?: string | null;
-  razonSocial?: string | null;
-  persona?: {
-    id: number;
-    displayName: string | null;
-  } | null;
+ id: number;
+ personaId: number;
+ porcentajeAdministracion?: string;
+ nombre?: string | null;
+ apellido?: string | null;
+ razonSocial?: string | null;
+ persona?: {
+   id: number;
+   displayName: string | null;
+ } | null;
 }
 
 export interface InmuebleCatalogRecord {
@@ -1610,7 +1615,6 @@ export interface IngresosEstudio {
 export interface MovimientosAdministrados {
   alquileresLiquidados: MontosMoneda;
   arancelesConsulares: MontosMoneda;
-  gastosJuridicos: MontosMoneda;
 }
 
 export interface PropietarioCierre {
@@ -1659,6 +1663,8 @@ export interface OperacionCierre {
 export interface PendientesCierre {
   alquileresEnMora: MontosMoneda;
   ventasPorCobrar: MontosMoneda;
+  /** Honorarios de expedientes con precio y saldo pendiente (deploy anterior puede omitirlo). */
+  expedientesPorCobrar?: MontosMoneda;
   total: MontosMoneda;
 }
 

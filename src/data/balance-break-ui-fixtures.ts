@@ -59,11 +59,16 @@ function sumMontos(rows: MontosMoneda[]): MontosMoneda {
   return rows.reduce((acc, row) => ({ ARS: acc.ARS + row.ARS, USD: acc.USD + row.USD }), m(0, 0));
 }
 
-function pendientes(alquileresEnMora: MontosMoneda, ventasPorCobrar: MontosMoneda) {
+function pendientes(
+  alquileresEnMora: MontosMoneda,
+  ventasPorCobrar: MontosMoneda,
+  expedientesPorCobrar: MontosMoneda = m(0, 0),
+) {
   return {
     alquileresEnMora,
     ventasPorCobrar,
-    total: sumMontos([alquileresEnMora, ventasPorCobrar]),
+    expedientesPorCobrar,
+    total: sumMontos([alquileresEnMora, ventasPorCobrar, expedientesPorCobrar]),
   };
 }
 
@@ -177,7 +182,6 @@ function worstReporte(periodo: { desde: string; hasta: string }, comparar: boole
   const movimientosAdministrados = {
     alquileresLiquidados: m(45_678_901.23, 0),
     arancelesConsulares: m(0, 112_608.19),
-    gastosJuridicos: m(319_579, 0),
   };
 
   const reporte = baseReporte(periodo, {
@@ -227,7 +231,6 @@ function emptyReporte(periodo: { desde: string; hasta: string }): CierreReporte 
     movimientosAdministrados: {
       alquileresLiquidados: zero,
       arancelesConsulares: zero,
-      gastosJuridicos: zero,
     },
     operacion: {
       contratosActivos: 0,
@@ -259,7 +262,6 @@ function oneReporte(periodo: { desde: string; hasta: string }): CierreReporte {
     movimientosAdministrados: {
       alquileresLiquidados: m(600_000, 0),
       arancelesConsulares: m(0, 0),
-      gastosJuridicos: m(0, 0),
     },
     operacion: {
       contratosActivos: 1,
@@ -310,7 +312,6 @@ function manyReporte(periodo: { desde: string; hasta: string }): CierreReporte {
     movimientosAdministrados: {
       alquileresLiquidados: totalAlq,
       arancelesConsulares: m(0, 0),
-      gastosJuridicos: m(0, 0),
     },
     operacion: {
       contratosActivos: 1284,

@@ -29,4 +29,6 @@ export type ContractDetail = {
   adjustmentNotes: string | null;
   /** Notas generales del contrato (`contrato.notas`). */
   contractNotes: string | null;
+  /** Texto del % de honorarios por propietario-inmueble. */
+  honorariosAdministracion: string;
 };
