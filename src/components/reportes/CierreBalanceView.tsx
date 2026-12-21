@@ -259,18 +259,25 @@ export function CierreBalanceView() {
     return [
       { label: "Alquileres liquidados a propietarios", montos: m.alquileresLiquidados },
       { label: "Aranceles consulares (visas)", montos: m.arancelesConsulares },
-      { label: "Gastos jurídicos (reintegro a terceros)", montos: m.gastosJuridicos },
     ];
   }, [reporte]);
 
   const pendientesRows = useMemo(() => {
     if (!reporte) return [];
     const p = reporte.pendientes;
+    const expedientesPorCobrar = p.expedientesPorCobrar ?? { ARS: 0, USD: 0 };
     return [
-      { label: "Cuotas alquiler en mora", montos: p.alquileresEnMora },
+      { label: "Alquileres en mora (meses anteriores)", montos: p.alquileresEnMora },
       { label: "Cuotas venta por cobrar", montos: p.ventasPorCobrar },
-      { label: "Total pendiente", montos: p.total, emphasis: true },
+      { label: "Honorarios jurídicos por cobrar", montos: expedientesPorCobrar },
+      { label: "Total saldo a cobrar", montos: p.total, emphasis: true },
     ];
+  }, [reporte]);
+
+  const pendientesSinMontos = useMemo(() => {
+    if (!reporte) return true;
+    const t = reporte.pendientes.total;
+    return t.ARS <= 0 && t.USD <= 0;
   }, [reporte]);
 
   if (!allowed) {
@@ -547,12 +554,21 @@ export function CierreBalanceView() {
             </BalancePanel>
 
             <BalancePanel
-              title="Pendiente a la fecha"
-              description="Snapshot complementario al cierre del período · cartera por cobrar, no ingreso del estudio."
+              title="Saldos a cobrar a la fecha"
+              description={`Foto al ${formatDateDisplay(appliedHasta)}: deuda que aún no cobraste (no suma ingresos del balance).`}
               tone="warm"
               enterDelayMs={140}
             >
               <BalanceBreakdownList rows={pendientesRows} />
+              {pendientesSinMontos ? (
+                <p className="border-t border-border/60 px-4 py-4 text-[12px] leading-relaxed text-text-secondary sm:px-5">
+                  Si ves «—», no hay nada en estos rubros: alquileres atrasados de{" "}
+                  <strong className="font-medium text-text-primary">meses anteriores</strong> (la cuota del
+                  mes en curso no entra acá), ventas en boleto/pend. de escritura con cuotas impagas, o expedientes
+                  con <strong className="font-medium text-text-primary">precio acordado</strong> y honorarios sin
+                  cobrar por completo.
+                </p>
+              ) : null}
             </BalancePanel>
 
             <div className="grid min-w-0 gap-4 xl:grid-cols-2 xl:items-stretch">

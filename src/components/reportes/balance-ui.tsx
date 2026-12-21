@@ -973,8 +973,8 @@ export function BalanceScopeHelp({ className = "" }: { className?: string }) {
           se devuelve al propietario, no suma al resultado del estudio.
         </li>
         <li>
-          <strong className="font-medium text-text-primary">Pendiente a la fecha</strong>: mora de alquileres y
-          cuotas de venta aún por cobrar (snapshot, no suma a ingresos del período).
+          <strong className="font-medium text-text-primary">Saldos a cobrar a la fecha</strong>: mora de alquileres,
+          cuotas de venta y honorarios de expedientes jurídicos aún por cobrar (snapshot, no suma a ingresos del período).
         </li>
         <li>Criterio de fechas: mes liquidado de alquileres, fecha de cobro en ventas/visas/jurídico.</li>
         <li>

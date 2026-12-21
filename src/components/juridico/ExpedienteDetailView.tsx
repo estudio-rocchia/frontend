@@ -1,12 +1,13 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, CircleCheck, Eye, Plus, RotateCcw, Trash2 } from "lucide-react";
 
 import { FichasIncompletasBanner } from "@/components/clientes/FichaIncompletaBanner";
 import { PersonaFichaCard } from "@/components/clientes/PersonaFichaCard";
 import { ExpedienteClientesSection } from "@/components/juridico/ExpedienteClientesSection";
+import { ExpedienteHonorariosSection } from "@/components/juridico/ExpedienteHonorariosSection";
 import { FichaSucesionForm } from "@/components/juridico/FichaSucesionForm";
 import { EstadoBadge, Field, Notice, OfficialLink, RpiBadge, editSurfaceClass, plazoRelativo, ramaLabel, useTimedNotice } from "@/components/juridico/juridico-ui";
 import { ButtonDanger, ButtonOutline, ButtonPrimary } from "@/components/ui/Button";
@@ -30,11 +31,13 @@ import {
   updatePlazoExpediente,
   updateTramiteRpi,
 } from "@/lib/api";
-import { formatDateDisplay, personaDisplayName } from "@/lib/format";
+import { formatDateDisplay, formatMoney, personaDisplayName } from "@/lib/format";
 import {
   ENLACE_JUSTICIA_CHACO,
   ENLACE_RPI,
   ESTADO_LABEL,
+  MODALIDAD_PAGO_LABEL,
+  emptyExpedienteCobrosResumen,
   RPI_LABEL,
   bienesDeFicha,
   emptyFichaSucesion,
@@ -53,7 +56,7 @@ import { formInputClass, interactiveFocusClass } from "@/lib/ui/interactive-focu
 const estados = Object.keys(ESTADO_LABEL) as EstadoExpediente[];
 const estadosRpi = Object.keys(RPI_LABEL) as EstadoTramiteRpi[];
 
-type ExpedienteTab = "resumen" | "caratula" | "plazos" | "inmuebles" | "hijos" | "registro" | "consulta";
+type ExpedienteTab = "resumen" | "caratula" | "plazos" | "inmuebles" | "hijos" | "registro" | "consulta" | "honorarios";
 
 export function ExpedienteDetailView() {
   const router = useRouter();
@@ -80,13 +83,21 @@ export function ExpedienteDetailView() {
   const [draftPrincipalId, setDraftPrincipalId] = useState<number | null>(null);
 
   const apply = useCallback((next: ExpedienteDetail) => {
-    setExpediente(next);
-    setFicha(next.ficha ?? emptyFichaSucesion());
-    const clientes = next.clientes?.length
+    const normalized: ExpedienteDetail = {
+      ...next,
+      recibos: next.recibos ?? [],
+      cobros: next.cobros ?? emptyExpedienteCobrosResumen(),
+      montoPrecio: next.montoPrecio ?? null,
+      codigoMoneda: next.codigoMoneda ?? null,
+      modalidadPago: next.modalidadPago ?? null,
+    };
+    setExpediente(normalized);
+    setFicha(normalized.ficha ?? emptyFichaSucesion());
+    const clientes = normalized.clientes?.length
       ? next.clientes
-      : [{ personaId: next.personaId, esPrincipal: true, persona: next.persona }];
+      : [{ personaId: normalized.personaId, esPrincipal: true, persona: normalized.persona }];
     setDraftClientes(clientes);
-    setDraftPrincipalId(clientes.find((item) => item.esPrincipal)?.personaId ?? next.personaId);
+    setDraftPrincipalId(clientes.find((item) => item.esPrincipal)?.personaId ?? normalized.personaId);
   }, []);
 
   const load = useCallback(async () => {
@@ -190,6 +201,7 @@ export function ExpedienteDetailView() {
   const bienesConsulta = bienesDeFicha(ficha);
   const tabs: { id: ExpedienteTab; label: string; count?: number; alert?: boolean }[] = [
     { id: "resumen", label: "Resumen" },
+    { id: "honorarios", label: "Honorarios y cobros", count: expediente.recibos?.length ?? 0 },
     { id: "caratula", label: "Carátula" },
     { id: "plazos", label: "Plazos", count: pendientes.length, alert: vencidos > 0 },
     esFamilia
@@ -376,7 +388,18 @@ export function ExpedienteDetailView() {
             />
           ) : null}
 
-          {tab === "caratula" ? (
+          {tab === "honorarios" ? (
+           <ExpedienteHonorariosSection
+             expediente={expediente}
+             token={token!}
+             saving={saving}
+             onUpdated={apply}
+             onError={setError}
+             onAuthError={logout}
+           />
+         ) : null}
+
+         {tab === "caratula" ? (
             <CaratulaForm
               expediente={expediente}
               saving={saving}
@@ -570,7 +593,19 @@ function Resumen({
       </button>
 
       <ul className="overflow-hidden rounded-md border border-border bg-bg-page">
-        <ResumenFila titulo="Carátula" detalle={caratula || "Todavía sin carátula judicial"} accion="Editar" onOpen={() => onOpen("caratula")} />
+        <ResumenFila
+        titulo="Honorarios"
+        detalle={
+          expediente.montoPrecio != null && expediente.codigoMoneda
+            ? `${formatMoney(String(expediente.montoPrecio), expediente.codigoMoneda)} · ${
+                expediente.modalidadPago ? MODALIDAD_PAGO_LABEL[expediente.modalidadPago] : ""
+              } · Cobrado ${formatMoney(String(expediente.cobros.totalCobradoHonorarios), expediente.codigoMoneda)}`
+            : "Sin precio acordado"
+        }
+        accion="Ver"
+        onOpen={() => onOpen("honorarios")}
+      />
+      <ResumenFila titulo="Carátula" detalle={caratula || "Todavía sin carátula judicial"} accion="Editar" onOpen={() => onOpen("caratula")} />
         <ResumenFila titulo={esSucesion ? "Primera consulta" : "Ficha"} detalle={fichaLinea} accion="Abrir" onOpen={() => onOpen("consulta")} />
         {expediente.rama === "familia" ? (
           <ResumenFila

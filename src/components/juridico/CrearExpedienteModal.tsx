@@ -4,11 +4,12 @@ import { ExpedienteClientesEditor } from "@/components/juridico/ExpedienteClient
 import { Notice } from "@/components/juridico/juridico-ui";
 import { ButtonOutline, ButtonPrimary } from "@/components/ui/Button";
 import { EnumSelect } from "@/components/ui/EnumSelect";
+import { MoneyAmountField } from "@/components/ui/MoneyAmountField";
 import { FormField, FormSection } from "@/components/ui/FormLayout";
 import { Modal } from "@/components/ui/Modal";
 import type { PersonaRecord } from "@/lib/api/types";
 import { personaDisplayName } from "@/lib/format";
-import type { RamaExpediente } from "@/lib/juridico/model";
+import { MODALIDAD_PAGO_LABEL, type ModalidadPagoExpediente, type RamaExpediente } from "@/lib/juridico/model";
 
 type RamaOption = { value: string; label: string };
 
@@ -31,6 +32,14 @@ type CrearExpedienteModalProps = {
   onElegirRama: (value: string) => void;
   onRamaDetalleChange: (value: string) => void;
   onCaratulaChange: (value: string) => void;
+  precioOpcional: boolean;
+  onPrecioOpcionalChange: (value: boolean) => void;
+  montoPrecio: string;
+  onMontoPrecioChange: (value: string) => void;
+  codigoMoneda: "ARS" | "USD";
+  onCodigoMonedaChange: (value: "ARS" | "USD") => void;
+  modalidadPago: ModalidadPagoExpediente;
+  onModalidadPagoChange: (value: ModalidadPagoExpediente) => void;
   onAuthError: () => void;
 };
 
@@ -53,6 +62,14 @@ export function CrearExpedienteModal({
   onElegirRama,
   onRamaDetalleChange,
   onCaratulaChange,
+  precioOpcional,
+  onPrecioOpcionalChange,
+  montoPrecio,
+  onMontoPrecioChange,
+  codigoMoneda,
+  onCodigoMonedaChange,
+  modalidadPago,
+  onModalidadPagoChange,
   onAuthError,
 }: CrearExpedienteModalProps) {
   const principal = clientes.find((item) => item.id === principalId);
@@ -139,6 +156,42 @@ export function CrearExpedienteModal({
               onChange={onCaratulaChange}
               placeholder="Solo si ya está judicializado"
             />
+          </div>
+        </FormSection>
+
+        <FormSection title="Precio (opcional)" variant="prominent">
+          <div className="flex flex-col gap-4 rounded-md border border-border bg-bg-page/30 p-4">
+            <label className="flex items-center gap-2 text-sm text-text-primary">
+              <input
+                type="checkbox"
+                checked={precioOpcional}
+                onChange={(event) => onPrecioOpcionalChange(event.target.checked)}
+              />
+              Definir honorarios y modalidad de pago
+            </label>
+            {precioOpcional ? (
+              <div className="grid gap-4 md:grid-cols-3">
+                <MoneyAmountField label="Monto" value={montoPrecio} onChange={onMontoPrecioChange} />
+                <EnumSelect
+                  label="Moneda"
+                  value={codigoMoneda}
+                  onChange={(value) => value && onCodigoMonedaChange(value as "ARS" | "USD")}
+                  options={[
+                    { value: "ARS", label: "ARS" },
+                    { value: "USD", label: "USD" },
+                  ]}
+                />
+                <EnumSelect
+                  label="Modalidad"
+                  value={modalidadPago}
+                  onChange={(value) => value && onModalidadPagoChange(value as ModalidadPagoExpediente)}
+                  options={[
+                    { value: "contado", label: MODALIDAD_PAGO_LABEL.contado },
+                    { value: "financiado", label: MODALIDAD_PAGO_LABEL.financiado },
+                  ]}
+                />
+              </div>
+            ) : null}
           </div>
         </FormSection>
       </div>

@@ -36,18 +36,19 @@ export function exportCierreCsv(reporte: CierreReporte) {
   for (const [label, montos] of [
     ["Alquileres liquidados", mov.alquileresLiquidados],
     ["Aranceles consulares", mov.arancelesConsulares],
-    ["Gastos jurídicos", mov.gastosJuridicos],
   ] as const) {
     rows.push([label, ...cellMontos(montos)]);
   }
   rows.push([]);
 
-  rows.push(["Pendiente a la fecha", "ARS", "USD"]);
+  rows.push(["Saldos a cobrar a la fecha", "ARS", "USD"]);
   const pen = reporte.pendientes;
+  const expedientesPorCobrar = pen.expedientesPorCobrar ?? { ARS: 0, USD: 0 };
   for (const [label, montos] of [
     ["Cuotas alquiler en mora", pen.alquileresEnMora],
     ["Cuotas venta por cobrar", pen.ventasPorCobrar],
-    ["Total pendiente", pen.total],
+    ["Expedientes jurídicos por cobrar", expedientesPorCobrar],
+    ["Total de saldo a cobrar", pen.total],
   ] as const) {
     rows.push([label, ...cellMontos(montos)]);
   }

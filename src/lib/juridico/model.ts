@@ -1,4 +1,4 @@
-import { formatDateDisplay } from "@/lib/format";
+import { formatDateDisplay, formatMoney, personaDisplayName } from "@/lib/format";
 
 export const ENLACE_JUSTICIA_CHACO = "https://www.justiciachaco.gov.ar/";
 export const ENLACE_RPI = "https://rpi.chaco.gob.ar/tramites";
@@ -9,6 +9,19 @@ export const NOTA_TASA_JUSTICIA =
 export type RamaExpediente = "sucesion" | "familia" | "otra";
 export type EstadoExpediente = "abierto" | "en_tramite" | "para_presentar" | "cerrado";
 export type EstadoTramiteRpi = "pedido" | "observado" | "inscripto";
+export type ModalidadPagoExpediente = "contado" | "financiado";
+export type ConceptoReciboExpediente = "honorario" | "gasto";
+export type EstadoReciboExpediente = "issued" | "cancelled";
+
+export const MODALIDAD_PAGO_LABEL: Record<ModalidadPagoExpediente, string> = {
+  contado: "Al contado",
+  financiado: "Financiado",
+};
+
+export const CONCEPTO_RECIBO_LABEL: Record<ConceptoReciboExpediente, string> = {
+  honorario: "Honorario",
+  gasto: "Gasto",
+};
 
 export const RAMA_LABEL: Record<RamaExpediente, string> = {
   sucesion: "Sucesión",
@@ -154,6 +167,60 @@ export interface FichaExtras {
   puntos: FichaPuntoLibre[];
 }
 
+export interface ExpedienteCobrosResumen {
+  totalCobradoHonorarios: number;
+  totalGastos: number;
+  saldoPendiente: number | null;
+  honorariosPorMoneda: { ARS: number; USD: number };
+  gastosPorMoneda: { ARS: number; USD: number };
+}
+
+export function emptyExpedienteCobrosResumen(): ExpedienteCobrosResumen {
+  return {
+    totalCobradoHonorarios: 0,
+    totalGastos: 0,
+    saldoPendiente: null,
+    honorariosPorMoneda: { ARS: 0, USD: 0 },
+    gastosPorMoneda: { ARS: 0, USD: 0 },
+  };
+}
+
+export interface ReciboExpedienteItem {
+  id: number;
+  concepto: ConceptoReciboExpediente;
+  descripcion: string | null;
+  monto: number;
+}
+
+export interface ReciboExpediente {
+  id: number;
+  reciboNumber: string;
+  expedienteId: number;
+  personaId: number;
+  fechaEmision: string;
+  fechaPago: string;
+  montoTotal: number;
+  codigoMoneda: "ARS" | "USD";
+  medioPagoId: number;
+  medioPagoCode: string;
+  medioPagoName: string;
+  estado: EstadoReciboExpediente;
+  notas: string | null;
+  items: ReciboExpedienteItem[];
+}
+
+export interface EmitirReciboExpedienteInput {
+  fechaPago: string;
+  codigoMoneda: "ARS" | "USD";
+  medioPagoId: number;
+  notas?: string | null;
+  items: Array<{
+    concepto: ConceptoReciboExpediente;
+    descripcion?: string | null;
+    monto: number;
+  }>;
+}
+
 export interface ExpedienteListItem {
   id: number;
   personaId: number;
@@ -168,6 +235,10 @@ export interface ExpedienteListItem {
   causanteNombre: string | null;
   plazosPendientes: number;
   proximoPlazo: string | null;
+  montoPrecio: number | null;
+  codigoMoneda: "ARS" | "USD" | null;
+  modalidadPago: ModalidadPagoExpediente | null;
+  cobros: ExpedienteCobrosResumen;
 }
 
 export interface RecordatorioPlazo {
@@ -205,7 +276,37 @@ export interface ExpedienteDetail {
   hijos: HijoExpediente[];
   inmuebles: InmuebleJuridico[];
   tramitesRpi: TramiteRpi[];
+  recibos: ReciboExpediente[];
+  montoPrecio: number | null;
+  codigoMoneda: "ARS" | "USD" | null;
+  modalidadPago: ModalidadPagoExpediente | null;
+  cobros: ExpedienteCobrosResumen;
   enlaces: { justiciaChaco: string; rpi: string };
+}
+
+export function resolveExpedienteClientePrincipalNombre(
+  expediente: Pick<ExpedienteDetail, "persona" | "clientes">,
+): string {
+  const entry = expediente.clientes.find((c) => c.esPrincipal) ?? expediente.clientes[0];
+  return personaDisplayName(entry?.persona ?? expediente.persona);
+}
+
+export function expedienteReciboListTitle(clientePrincipal: string, fechaPago: string): string {
+  return `Pago expediente · ${clientePrincipal} · ${formatDateDisplay(fechaPago)}`;
+}
+
+export function expedienteFinanzasEtiqueta(
+  item: Pick<ExpedienteListItem, "montoPrecio" | "codigoMoneda" | "modalidadPago" | "cobros">,
+): string | null {
+  if (item.montoPrecio == null || !item.codigoMoneda) return null;
+  const precio = formatMoney(String(item.montoPrecio), item.codigoMoneda);
+  const modalidad = item.modalidadPago ? MODALIDAD_PAGO_LABEL[item.modalidadPago] : "";
+  const saldo = item.cobros?.saldoPendiente;
+  if (saldo != null && saldo > 0) {
+    return `Saldo ${formatMoney(String(saldo), item.codigoMoneda)}`;
+  }
+  if (modalidad) return `${precio} · ${modalidad}`;
+  return precio;
 }
 
 export interface JuridicoResumen {

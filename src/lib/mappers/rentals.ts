@@ -22,7 +22,23 @@ import {
   personaDisplayName,
   propietarioRecordDisplayName,
 } from "@/lib/format";
+import { formatPorcentaje } from "@/lib/honorarios-admin";
 import { moraResumenFromContrato } from "@/lib/mora-punitoria";
+
+function honorariosAdministracionResumen(propietarios: InmuebleFichaPropietario[]): string {
+  if (propietarios.length === 0) {
+    return `${formatPorcentaje(6)} del alquiler cobrado en liquidación (predeterminado)`;
+  }
+  const pcts = new Set(
+    propietarios.map((row) => formatPorcentaje(row.porcentajeAdministracion ?? 6)),
+  );
+  if (pcts.size === 1) {
+    return `${[...pcts][0]} sobre alquiler cobrado; si hubo mora en el mismo pago/período, la mora suma a la base del honorario`;
+  }
+  return propietarios
+    .map((row) => `${propietarioRecordDisplayName(row)}: ${formatPorcentaje(row.porcentajeAdministracion ?? 6)}`)
+    .join(" · ");
+}
 import {
   adjustmentIndexFromCatalogCode,
   contratoSupportsIndexAdjustment,
@@ -376,5 +392,6 @@ export function mapContratoDetailToFicha(
     moraRecargoValue: moraResumen.recargoValue,
     adjustmentNotes: detail.notasIndice?.trim() || null,
     contractNotes: detail.notas?.trim() || null,
+    honorariosAdministracion: honorariosAdministracionResumen(propietarios),
   };
 }
