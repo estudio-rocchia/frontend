@@ -8,6 +8,7 @@ import {
   FRECUENCIA_AJUSTE_MIN_MESES,
   FRECUENCIAS_AJUSTE,
   formatFrecuenciaAjusteLabel,
+  isCustomFrecuenciaAjusteMeses,
   isPresetFrecuenciaAjuste,
   parseFrecuenciaAjusteMeses,
 } from "@/lib/rental-adjustment";
@@ -28,26 +29,66 @@ export function FrecuenciaAjusteSelector({
   disabled?: boolean;
 }) {
   const inputId = useId();
-  const otroSelected = !isPresetFrecuenciaAjuste(value);
-  const chipValue = otroSelected ? OTRO_CHIP : presetChipLabel(value);
-  const [otroDraft, setOtroDraft] = useState(() => (otroSelected ? String(value) : ""));
+  const [otroMode, setOtroMode] = useState(() => isCustomFrecuenciaAjusteMeses(value));
+  const [otroDraft, setOtroDraft] = useState(() =>
+    isCustomFrecuenciaAjusteMeses(value) ? String(value) : "",
+  );
+  const [presetRedirectNote, setPresetRedirectNote] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!isPresetFrecuenciaAjuste(value)) {
+    if (isCustomFrecuenciaAjusteMeses(value)) {
+      setOtroMode(true);
       setOtroDraft(String(value));
     }
   }, [value]);
 
+  const chipValue = otroMode ? OTRO_CHIP : presetChipLabel(value);
   const chipOptions = [...FRECUENCIAS_AJUSTE.map(presetChipLabel), OTRO_CHIP];
   const parsedOtro = parseFrecuenciaAjusteMeses(otroDraft);
+  const otroIsPreset = parsedOtro !== null && isPresetFrecuenciaAjuste(parsedOtro);
+  const otroIsValidCustom = parsedOtro !== null && isCustomFrecuenciaAjusteMeses(parsedOtro);
+
+  function selectPreset(meses: number) {
+    setOtroMode(false);
+    setOtroDraft("");
+    setPresetRedirectNote(null);
+    onChange(meses);
+  }
+
+  function openOtroMode() {
+    setOtroMode(true);
+    setPresetRedirectNote(null);
+    if (isCustomFrecuenciaAjusteMeses(value)) {
+      setOtroDraft(String(value));
+    } else {
+      setOtroDraft("");
+    }
+  }
 
   function commitOtro(raw: string) {
     setOtroDraft(raw);
+    setPresetRedirectNote(null);
     const parsed = parseFrecuenciaAjusteMeses(raw);
-    if (parsed !== null) {
-      onChange(parsed);
+    if (parsed === null) {
+      return;
     }
+    if (isPresetFrecuenciaAjuste(parsed)) {
+      setPresetRedirectNote(
+        `${parsed} meses ya está entre las opciones; usamos esa frecuencia.`,
+      );
+      selectPreset(parsed);
+      return;
+    }
+    onChange(parsed);
   }
+
+  const helperText = presetRedirectNote
+    ? presetRedirectNote
+    : otroIsPreset
+      ? "Esa cantidad ya está en las opciones de arriba."
+      : otroIsValidCustom
+        ? formatFrecuenciaAjusteLabel(parsedOtro!)
+        : `Entero entre ${FRECUENCIA_AJUSTE_MIN_MESES} y ${FRECUENCIA_AJUSTE_MAX_MESES}, distinto de ${FRECUENCIAS_AJUSTE.join(", ")}`;
 
   return (
     <div className="flex flex-col gap-2">
@@ -58,18 +99,16 @@ export function FrecuenciaAjusteSelector({
         onChange={(label) => {
           if (disabled) return;
           if (label === OTRO_CHIP) {
-            const seed = parsedOtro ?? (isPresetFrecuenciaAjuste(value) ? FRECUENCIAS_AJUSTE[0] : value);
-            setOtroDraft(String(seed));
-            onChange(seed);
+            openOtroMode();
             return;
           }
           const meses = Number.parseInt(label, 10);
-          if (Number.isFinite(meses)) {
-            onChange(meses);
+          if (Number.isFinite(meses) && isPresetFrecuenciaAjuste(meses)) {
+            selectPreset(meses);
           }
         }}
       />
-      {otroSelected ? (
+      {otroMode ? (
         <div className="max-w-[12rem]">
           <FormField
             id={inputId}
@@ -81,13 +120,19 @@ export function FrecuenciaAjusteSelector({
             step={1}
             value={otroDraft}
             onChange={commitOtro}
-            placeholder={`${FRECUENCIA_AJUSTE_MIN_MESES}–${FRECUENCIA_AJUSTE_MAX_MESES}`}
+            placeholder={`p. ej. 2, 5, 18`}
             disabled={disabled}
+            invalid={otroDraft.trim() !== "" && parsedOtro === null}
+            error={
+              otroDraft.trim() !== "" && parsedOtro === null
+                ? `Usá un entero entre ${FRECUENCIA_AJUSTE_MIN_MESES} y ${FRECUENCIA_AJUSTE_MAX_MESES}.`
+                : undefined
+            }
           />
-          <p className="mt-1 text-[11px] text-text-secondary">
-            {parsedOtro !== null
-              ? formatFrecuenciaAjusteLabel(parsedOtro)
-              : `Entero entre ${FRECUENCIA_AJUSTE_MIN_MESES} y ${FRECUENCIA_AJUSTE_MAX_MESES}`}
+          <p
+            className={`mt-1 text-[11px] ${presetRedirectNote ? "text-primary" : "text-text-secondary"}`}
+          >
+            {helperText}
           </p>
         </div>
       ) : null}

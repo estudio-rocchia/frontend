@@ -21,6 +21,16 @@ export function isPresetFrecuenciaAjuste(meses: number): boolean {
   return (FRECUENCIAS_AJUSTE as readonly number[]).includes(meses);
 }
 
+/** Entero 1–24 que no es una opción fija del selector (3, 4, 6, 12). */
+export function isCustomFrecuenciaAjusteMeses(meses: number): boolean {
+  return (
+    Number.isInteger(meses) &&
+    meses >= FRECUENCIA_AJUSTE_MIN_MESES &&
+    meses <= FRECUENCIA_AJUSTE_MAX_MESES &&
+    !isPresetFrecuenciaAjuste(meses)
+  );
+}
+
 export function formatFrecuenciaAjusteLabel(meses: number): string {
   if (meses === 1) return "Mensual";
   return `Cada ${meses} meses`;
