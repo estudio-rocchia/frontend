@@ -23,6 +23,8 @@ import {
   propietarioRecordDisplayName,
 } from "@/lib/format";
 import { formatPorcentaje } from "@/lib/honorarios-admin";
+import { cobranzaDesdeDiffersFromInicio } from "@/lib/alquileres/contract-dates";
+import { formatFrecuenciaAjusteLabel } from "@/lib/rental-adjustment";
 import { moraResumenFromContrato } from "@/lib/mora-punitoria";
 
 function honorariosAdministracionResumen(propietarios: InmuebleFichaPropietario[]): string {
@@ -365,7 +367,7 @@ export function mapContratoDetailToFicha(
           : detail.estado;
 
   const ajusteMeses = detail.frecuenciaAjusteMeses
-    ? `Cada ${detail.frecuenciaAjusteMeses} meses`
+    ? formatFrecuenciaAjusteLabel(detail.frecuenciaAjusteMeses)
     : "Sin ajuste programado";
 
   return {
@@ -375,6 +377,9 @@ export function mapContratoDetailToFicha(
     estado: estadoLabel,
     contractStart: formatDateDisplay(detail.fechaInicio),
     contractEnd: formatDateDisplay(detail.fechaFin),
+    billingFrom: cobranzaDesdeDiffersFromInicio(detail.fechaInicio, detail.cobranzaDesde)
+      ? formatDateDisplay(detail.cobranzaDesde!)
+      : null,
     property: propertyName,
     propertyLocation,
     tenant,

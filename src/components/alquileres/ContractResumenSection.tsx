@@ -120,6 +120,14 @@ export function ContractResumenSection({
             ) : null}
           </div>
           <VigenciaTimeline start={detail.contractStart} end={detail.contractEnd} />
+          {detail.billingFrom ? (
+            <p className="text-[12px] leading-snug text-text-secondary">
+              Cobranza en el sistema desde{" "}
+              <strong className="font-semibold text-text-primary">{detail.billingFrom}</strong>
+              {" "}
+              (el contrato comenzó el {detail.contractStart}).
+            </p>
+          ) : null}
         </ResumenPanel>
 
         <ResumenPanel title="Partes" description="Inquilino, propietario y garantes">

@@ -20,15 +20,17 @@ import {
 import {
   adjustmentIndexLabel,
   defaultFrecuenciaAjuste,
-  frecuenciaOptions,
+  formatFrecuenciaAjusteLabel,
   indiceCodeFromContrato,
   montoFromApi,
 } from "@/lib/rental-adjustment";
+import { validateCobranzaDesdeForm } from "@/lib/alquileres/contract-dates";
 import { formInputClass } from "@/lib/ui/interactive-focus";
 
 export type EditContractForm = {
   fechaInicio: string;
   fechaFin: string;
+  cobranzaDesde: string;
   amount: string;
   depositAmount: string;
   depositCurrency: "ARS" | "USD";
@@ -47,6 +49,7 @@ function buildFormFromContrato(contrato: ContratoDetail): EditContractForm {
   return {
     fechaInicio: contrato.fechaInicio,
     fechaFin: contrato.fechaFin,
+    cobranzaDesde: contrato.cobranzaDesde ?? "",
     amount: montoFromApi(contrato.montoAlquiler),
     depositAmount: montoFromApi(depositMonto ?? ""),
     depositCurrency,
@@ -61,6 +64,7 @@ function buildFormFromContrato(contrato: ContratoDetail): EditContractForm {
 const emptyForm: EditContractForm = {
   fechaInicio: "",
   fechaFin: "",
+  cobranzaDesde: "",
   amount: "",
   depositAmount: "",
   depositCurrency: "ARS",
@@ -139,6 +143,14 @@ export function EditContractModal({
     if (form.fechaFin <= form.fechaInicio) {
       return { id: "edit-fecha-fin", message: "La fecha de fin tiene que ser posterior al inicio." };
     }
+    const cobranzaFailure = validateCobranzaDesdeForm(
+      form.fechaInicio,
+      form.fechaFin,
+      form.cobranzaDesde,
+    );
+    if (cobranzaFailure) {
+      return { id: "edit-cobranza-desde", message: cobranzaFailure };
+    }
     if (!lockRentTerms) {
       const amount = Number.parseFloat(form.amount.replace(/\D/g, ""));
       if (!form.amount.trim() || !Number.isFinite(amount) || amount <= 0) {
@@ -182,8 +194,6 @@ export function EditContractModal({
   const inquilinoLabel = contrato?.inquilino ? personaDisplayName(contrato.inquilino) : "—";
   const propertyAddress = contrato?.inmueble?.direccion ?? contrato?.inmueble?.title ?? "—";
   const rentCurrency = contrato?.codigoMoneda.trim() === "USD" ? "USD" : "ARS";
-  const freqOptions = contrato ? frecuenciaOptions(contrato) : [];
-
   return (
     <Modal
       open={open}
@@ -249,7 +259,7 @@ export function EditContractModal({
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
                   id="edit-fecha-inicio"
-                  label="Inicio del contrato"
+                  label="Fecha de inicio del contrato"
                   type="date"
                   value={form.fechaInicio}
                   onChange={(v) => patch({ fechaInicio: v })}
@@ -258,13 +268,30 @@ export function EditContractModal({
                 />
                 <FormField
                   id="edit-fecha-fin"
-                  label="Fin del contrato"
+                  label="Fecha de fin del contrato"
                   type="date"
                   value={form.fechaFin}
                   onChange={(v) => patch({ fechaFin: v })}
                   invalid={fieldError?.id === "edit-fecha-fin"}
                   error={fieldError?.id === "edit-fecha-fin" ? fieldError.message : undefined}
                 />
+                <div className="sm:col-span-2">
+                  <FormField
+                    id="edit-cobranza-desde"
+                    label="Fecha operativa (inicio de cobro)"
+                    type="date"
+                    value={form.cobranzaDesde}
+                    onChange={(v) => patch({ cobranzaDesde: v })}
+                    invalid={fieldError?.id === "edit-cobranza-desde"}
+                    error={
+                      fieldError?.id === "edit-cobranza-desde" ? fieldError.message : undefined
+                    }
+                  />
+                  <p className="mt-1 text-[11px] leading-snug text-text-secondary">
+                    Opcional para contratos ya vigentes: el sistema generará cuotas a partir de esta fecha sin crear
+                    meses anteriores.
+                  </p>
+                </div>
               </div>
               {lockRentTerms ? (
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -286,7 +313,7 @@ export function EditContractModal({
                   />
                   <FieldBlock
                     label="Frecuencia de ajuste"
-                    value={`${form.frecuenciaAjusteMeses} meses`}
+                    value={formatFrecuenciaAjusteLabel(form.frecuenciaAjusteMeses)}
                   />
                   {form.notasIndice.trim() ? (
                     <FieldBlock label="Notas del índice" value={form.notasIndice} />
@@ -345,7 +372,6 @@ export function EditContractModal({
                     notasIndice: form.notasIndice,
                   }}
                   onChange={(partial) => patch(partial)}
-                  frecuenciaOptions={freqOptions}
                 />
               ) : null}
             </div>
