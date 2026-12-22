@@ -43,7 +43,7 @@ export function citaEstadoStyles(estado: CitaEstado): {
   switch (estado) {
     case "confirmada":
       return {
-        badge: "bg-primary-soft text-primary",
+        badge: "bg-primary-soft text-primary dark:text-[var(--status-ajuste-fg)]",
         chip: "border-l-primary bg-primary-soft/50 text-text-primary",
         dot: "bg-primary",
       };

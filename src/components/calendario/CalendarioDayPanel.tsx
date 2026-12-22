@@ -112,7 +112,7 @@ export function CalendarioDayPanel({
                         {citaTimeLabel(cita.programadaEn)}
                         <span className="font-medium opacity-70">· {citaDurationLabel(cita.duracionMinutos)}</span>
                       </span>
-                      <span className={`rounded-full bg-white/70 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${styles.badge}`}>
+                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${styles.badge}`}>
                         {citaEstadoLabel(cita.estado)}
                       </span>
                     </div>
