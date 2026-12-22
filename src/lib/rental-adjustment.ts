@@ -14,6 +14,25 @@ export {
 } from "@/lib/rental-adjustment-index";
 
 export const FRECUENCIAS_AJUSTE = [3, 4, 6, 12] as const;
+export const FRECUENCIA_AJUSTE_MIN_MESES = 1;
+export const FRECUENCIA_AJUSTE_MAX_MESES = 24;
+
+export function isPresetFrecuenciaAjuste(meses: number): boolean {
+  return (FRECUENCIAS_AJUSTE as readonly number[]).includes(meses);
+}
+
+export function formatFrecuenciaAjusteLabel(meses: number): string {
+  if (meses === 1) return "Mensual";
+  return `Cada ${meses} meses`;
+}
+
+export function parseFrecuenciaAjusteMeses(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed || !/^\d+$/.test(trimmed)) return null;
+  const n = Number.parseInt(trimmed, 10);
+  if (n < FRECUENCIA_AJUSTE_MIN_MESES || n > FRECUENCIA_AJUSTE_MAX_MESES) return null;
+  return n;
+}
 
 export type MonthYear = { mes: number; anio: number };
 
@@ -227,13 +246,9 @@ export function defaultFrecuenciaAjuste(contrato: ContratoDetail): number {
   return 12;
 }
 
-export function frecuenciaOptions(contrato: ContratoDetail): number[] {
-  const base: number[] = [...FRECUENCIAS_AJUSTE];
-  const current = contrato.frecuenciaAjusteMeses;
-  if (current && current >= 1 && current <= 24 && !base.includes(current)) {
-    return [...base, current].sort((a, b) => a - b);
-  }
-  return base;
+/** @deprecated Usar presets + «Otro» en `FrecuenciaAjusteSelector`. */
+export function frecuenciaOptions(_contrato: ContratoDetail): number[] {
+  return [...FRECUENCIAS_AJUSTE];
 }
 
 export function suggestedIndexMonthPeriod(

@@ -39,7 +39,10 @@ import {
   vacanteDisplayLabel,
 } from "@/lib/alquileres/inmuebles-vacantes";
 import type { InmuebleSinAlquiler } from "@/lib/mappers/propietario-inmuebles";
-import { defaultOperationalContractDates } from "@/lib/alquileres/contract-dates";
+import {
+  defaultOperationalContractDates,
+  validateCobranzaDesdeForm,
+} from "@/lib/alquileres/contract-dates";
 import { formatAmountTyping, parseAmountInput, personaDisplayName } from "@/lib/format";
 import { formInputClass } from "@/lib/ui/interactive-focus";
 
@@ -59,6 +62,7 @@ export type NewContractForm = {
   owner: OwnerFieldValue;
   fechaInicio: string;
   fechaFin: string;
+  cobranzaDesde: string;
   amount: string;
   depositAmount: string;
   currency: "ARS" | "USD";
@@ -93,6 +97,7 @@ function emptyForm(hasVacantes: boolean): NewContractForm {
     owner: emptyOwner,
     fechaInicio,
     fechaFin,
+    cobranzaDesde: "",
     amount: "",
     depositAmount: "",
     currency: "ARS",
@@ -265,11 +270,18 @@ export function NewContractModal({
 
   const ownerValid = hasAssignedOwner || isOwnerFieldValid(form.owner);
 
+  const cobranzaError = validateCobranzaDesdeForm(
+    form.fechaInicio,
+    form.fechaFin,
+    form.cobranzaDesde,
+  );
+
   const canSubmit =
     isPropertyValid(form.property) &&
     isPersonaFieldValid(form.tenant) &&
     ownerValid &&
     isContractDatesValid(form.fechaInicio, form.fechaFin) &&
+    cobranzaError === null &&
     isAmountValid(form.amount) &&
     isAmountValid(form.depositAmount) &&
     isMoraPunitoriaValid(form.mora) &&
@@ -309,6 +321,14 @@ export function NewContractModal({
       }
       if (form.fechaFin <= form.fechaInicio) {
         return "La fecha de fin debe ser posterior al inicio.";
+      }
+      const cobranzaFailure = validateCobranzaDesdeForm(
+        form.fechaInicio,
+        form.fechaFin,
+        form.cobranzaDesde,
+      );
+      if (cobranzaFailure) {
+        return cobranzaFailure;
       }
       if (!isAmountValid(form.amount)) {
         return "Ingresá un monto mensual válido.";
@@ -780,23 +800,36 @@ export function NewContractModal({
         {step === 2 ? (
           <FormSection title="Condiciones económicas" variant="prominent">
             <div className="flex flex-col gap-4">
-              <p className="text-[12px] leading-snug text-text-secondary">
-                Inicio operativo el <strong className="font-semibold text-text-primary">1° del mes</strong> en que
-                arrancan a cobrar en el sistema.
-              </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
-                  label="Inicio operativo"
+                  id="new-fecha-inicio"
+                  label="Fecha de inicio del contrato"
                   type="date"
                   value={form.fechaInicio}
                   onChange={(v) => patch({ fechaInicio: v })}
                 />
                 <FormField
-                  label="Fin del contrato"
+                  id="new-fecha-fin"
+                  label="Fecha de fin del contrato"
                   type="date"
                   value={form.fechaFin}
                   onChange={(v) => patch({ fechaFin: v })}
                 />
+                <div className="sm:col-span-2">
+                  <FormField
+                    id="new-cobranza-desde"
+                    label="Fecha operativa (inicio de cobro)"
+                    type="date"
+                    value={form.cobranzaDesde}
+                    onChange={(v) => patch({ cobranzaDesde: v })}
+                    invalid={cobranzaError !== null}
+                    error={cobranzaError ?? undefined}
+                  />
+                  <p className="mt-1 text-[11px] leading-snug text-text-secondary">
+                    Opcional para contratos ya vigentes: el sistema generará cuotas a partir de esta fecha sin crear
+                    meses anteriores.
+                  </p>
+                </div>
               </div>
               {selectedVacante && economiaDefaultsFromVacante(selectedVacante) ? (
                 <p className="text-[12px] leading-snug text-text-secondary">

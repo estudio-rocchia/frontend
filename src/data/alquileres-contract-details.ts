@@ -7,6 +7,8 @@ export type ContractDetail = {
   estado: string;
   contractStart: string;
   contractEnd: string;
+  /** Si está cargada y distinta de `contractStart`, inicio operativo de cobranza. */
+  billingFrom: string | null;
   property: string;
   propertyLocation: string;
   tenant: string;
