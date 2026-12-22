@@ -18,6 +18,7 @@ import { ALQUILERES_PAGE_SIZE, useAlquileresTable } from "@/components/alquilere
 import { useAlquileresDrawer } from "@/components/alquileres/use-alquileres-drawer";
 import { useAuth } from "@/context/auth-context";
 import { type RentalRow } from "@/data/alquileres-rentals";
+import { cobranzaDesdeForApi } from "@/lib/alquileres/contract-dates";
 import {
   ApiError,
   addInmueblePropietario,
@@ -719,6 +720,7 @@ export function AlquileresWorkspace() {
             inquilinoId: inquilino.id,
             fechaInicio: form.fechaInicio,
             fechaFin: form.fechaFin,
+            cobranzaDesde: cobranzaDesdeForApi(form.cobranzaDesde),
             montoAlquiler: amount,
             codigoMoneda: form.currency,
             diaVencimientoPago: moraPayload.diaVencimientoPago,

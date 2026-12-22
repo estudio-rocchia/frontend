@@ -5,9 +5,9 @@ import type { AdjustmentIndex } from "@/data/alquileres-contract-details";
 import {
   ADJUSTMENT_INDEX_CHIP_OPTIONS,
   adjustmentIndexLabel,
-  FRECUENCIAS_AJUSTE,
   isPublishedAdjustmentIndex,
 } from "@/lib/rental-adjustment";
+import { FrecuenciaAjusteSelector } from "@/components/alquileres/FrecuenciaAjusteSelector";
 
 export type ContractAdjustmentValue = {
   index: AdjustmentIndex;
@@ -18,11 +18,11 @@ export type ContractAdjustmentValue = {
 export function ContractAdjustmentFields({
   value,
   onChange,
-  frecuenciaOptions = [...FRECUENCIAS_AJUSTE],
   locked = false,
 }: {
   value: ContractAdjustmentValue;
   onChange: (patch: Partial<ContractAdjustmentValue>) => void;
+  /** @deprecated Opciones extra en chips; usar «Otro» para frecuencias personalizadas. */
   frecuenciaOptions?: number[];
   locked?: boolean;
 }) {
@@ -62,13 +62,13 @@ export function ContractAdjustmentFields({
       ) : null}
       <div className="flex flex-col gap-1.5">
         <span className="text-[11px] font-semibold text-text-secondary">Frecuencia de ajuste</span>
-        <ChipToggle
-          options={frecuenciaOptions.map((meses) => `${meses} meses`)}
-          value={`${value.frecuenciaAjusteMeses} meses`}
-          onChange={(label) => {
+        <FrecuenciaAjusteSelector
+          value={value.frecuenciaAjusteMeses}
+          onChange={(frecuenciaAjusteMeses) => {
             if (locked) return;
-            onChange({ frecuenciaAjusteMeses: Number.parseInt(label, 10) });
+            onChange({ frecuenciaAjusteMeses });
           }}
+          disabled={locked}
         />
       </div>
     </>

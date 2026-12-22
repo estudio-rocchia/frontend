@@ -660,9 +660,12 @@ export function useContractFicha({ contratoId, validId, token, logout }: UseCont
         });
       }
 
+      const { cobranzaDesdeForApi } = await import("@/lib/alquileres/contract-dates");
+
       await updateContrato(token, contrato.id, {
         fechaInicio: form.fechaInicio,
         fechaFin: form.fechaFin,
+        cobranzaDesde: cobranzaDesdeForApi(form.cobranzaDesde),
         ...rentTermsPatch,
         notas: form.notas.trim() || null,
         tipoMoraId: moraPayload.tipoMoraId,

@@ -6,11 +6,12 @@ import { ApiError, previewAjusteIndice } from "@/lib/api";
 import type { ContratoDetail, IndiceCode, PreviewAjusteResponse } from "@/lib/api/types";
 import { formatIndicePunto, formatMoney, rentalApiErrorMessage } from "@/lib/format";
 import { MesAnioPeriodSelect } from "@/components/ui/MesAnioPeriodSelect";
+import { FrecuenciaAjusteSelector } from "@/components/alquileres/FrecuenciaAjusteSelector";
 import {
   ADJUSTMENT_INDICES,
   type MonthYear,
   defaultFrecuenciaAjuste,
-  frecuenciaOptions,
+  formatFrecuenciaAjusteLabel,
   indiceCodeFromContrato,
   indexYearRange,
   isPublishedAdjustmentIndex,
@@ -247,7 +248,7 @@ export function ContractIndexCalculator({
         <div className="rounded-sm border border-border bg-bg-page px-3 py-2.5 text-[13px] text-text-secondary">
           Índice del contrato:{" "}
           <strong className="text-text-primary">{contractIndice ?? value.tipoIndice}</strong>
-          {freqMeses ? ` · ajuste cada ${freqMeses} meses` : null}
+          {freqMeses ? ` · ${formatFrecuenciaAjusteLabel(freqMeses).toLowerCase()}` : null}
         </div>
       ) : (
         <div className="flex flex-col gap-1.5">
@@ -276,30 +277,18 @@ export function ContractIndexCalculator({
           <span className="text-[11px] font-semibold text-text-secondary">
             Frecuencia de ajuste
           </span>
-          <div className="flex flex-wrap gap-2">
-            {frecuenciaOptions(contrato).map((freq) => (
-              <button
-                key={freq}
-                type="button"
-                onClick={() => {
-                  const suggested = suggestedIndexMonthPeriod(contrato, freq);
-                  onChange({
-                    ...value,
-                    frecuenciaAjusteMeses: freq,
-                    periodoDesde: suggested.desde,
-                    periodoHasta: suggested.hasta,
-                  });
-                }}
-                className={`flex-1 rounded-full border border-border py-2 text-[13px] font-semibold ${
-                  value.frecuenciaAjusteMeses === freq
-                    ? "bg-primary text-text-on-primary"
-                    : "bg-bg-page text-text-secondary"
-                }`}
-              >
-                {freq} meses
-              </button>
-            ))}
-          </div>
+          <FrecuenciaAjusteSelector
+            value={value.frecuenciaAjusteMeses}
+            onChange={(freq) => {
+              const suggested = suggestedIndexMonthPeriod(contrato, freq);
+              onChange({
+                ...value,
+                frecuenciaAjusteMeses: freq,
+                periodoDesde: suggested.desde,
+                periodoHasta: suggested.hasta,
+              });
+            }}
+          />
         </div>
       ) : null}
 

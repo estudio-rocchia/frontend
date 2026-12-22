@@ -62,6 +62,11 @@ export function FormField({
   id,
   invalid = false,
   error,
+  disabled = false,
+  inputMode,
+  min,
+  max,
+  step,
 }: {
   label: string;
   value: string;
@@ -72,6 +77,11 @@ export function FormField({
   id?: string;
   invalid?: boolean;
   error?: string;
+  disabled?: boolean;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
+  min?: number;
+  max?: number;
+  step?: number;
 }) {
   const errorId = id && invalid && error ? `${id}-error` : undefined;
 
@@ -127,6 +137,11 @@ export function FormField({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
+        disabled={disabled}
+        inputMode={inputMode}
+        min={min}
+        max={max}
+        step={step}
         aria-invalid={invalid || undefined}
         aria-describedby={errorId}
         className={formInputClass}
@@ -144,10 +159,12 @@ export function ChipToggle({
   options,
   value,
   onChange,
+  disabled = false,
 }: {
   options: readonly string[];
   value: string;
   onChange: (next: string) => void;
+  disabled?: boolean;
 }) {
   return (
     <div className="flex flex-wrap gap-2">
@@ -157,6 +174,7 @@ export function ChipToggle({
           <button
             key={option}
             type="button"
+            disabled={disabled}
             onClick={() => onChange(option)}
             className={`rounded-full border border-border px-3.5 py-2 text-[13px] transition-colors ${interactiveFocusClass} ${
               selected
