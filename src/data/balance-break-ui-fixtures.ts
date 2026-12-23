@@ -95,7 +95,6 @@ function ingresosWorst(): CierreReporte["ingresosEstudio"] {
     honorariosAdministracion,
     honorariosVisas,
     honorariosJuridicos,
-    cobrosVentas,
   ]);
   return { honorariosAdministracion, honorariosVisas, honorariosJuridicos, cobrosVentas, total };
 }
