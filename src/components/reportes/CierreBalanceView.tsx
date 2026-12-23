@@ -248,7 +248,6 @@ export function CierreBalanceView() {
       { label: "Honorarios administración de alquileres", montos: i.honorariosAdministracion },
       { label: "Honorarios visas", montos: i.honorariosVisas },
       { label: "Honorarios jurídicos", montos: i.honorariosJuridicos },
-      { label: "Cobros ventas", montos: i.cobrosVentas },
       { label: "Total ingresos del estudio", montos: i.total, emphasis: true },
     ];
   }, [reporte]);
