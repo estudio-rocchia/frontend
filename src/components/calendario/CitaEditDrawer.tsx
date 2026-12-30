@@ -269,7 +269,7 @@ export function CitaEditDrawer(props: CitaEditDrawerProps) {
             {!form.readOnly ? (
               <ButtonPrimary
                 onClick={() => void form.handleSubmit()}
-                disabled={form.saving || form.hasScheduleConflict}
+                disabled={form.saving || form.hasScheduleConflict || !form.hasContext}
               >
                 {form.saving
                   ? "Guardando…"
@@ -409,6 +409,9 @@ export function CitaEditDrawer(props: CitaEditDrawerProps) {
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-text-secondary">
                     Contacto
                   </span>
+                  <p className="text-xs text-text-secondary">
+                    Uno de los dos es obligatorio: cargá al menos un título o el nombre de la persona.
+                  </p>
                   <CitaContactFields
                     titulo={form.titulo}
                     onTituloChange={form.setTitulo}
