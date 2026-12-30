@@ -125,6 +125,7 @@ export function useCitaForm({
   ]);
 
   const hasScheduleConflict = Boolean(scheduleConflict);
+  const hasContext = Boolean(titulo.trim() || visitanteNombre.trim());
 
   const resetVisitaInmuebles = useCallback(() => {
     setInmuebleIds([]);
@@ -161,6 +162,11 @@ export function useCitaForm({
   ]);
 
   const handleSubmit = useCallback(async () => {
+    if (!titulo.trim() && !visitanteNombre.trim()) {
+      setError("Completá al menos un título o el nombre de la persona.");
+      return;
+    }
+
     setSaving(true);
     setError(null);
     try {
@@ -192,7 +198,9 @@ export function useCitaForm({
     isEdit,
     onClose,
     onSaved,
+    titulo,
     token,
+    visitanteNombre,
   ]);
 
   const handleCancelCita = useCallback(async () => {
@@ -249,6 +257,7 @@ export function useCitaForm({
     programadaEn,
     scheduleConflict,
     hasScheduleConflict,
+    hasContext,
     resolvedAsignadoId,
     handleSubmit,
     handleCancelCita,

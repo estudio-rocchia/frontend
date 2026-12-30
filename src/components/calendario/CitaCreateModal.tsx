@@ -41,7 +41,7 @@ export function CitaCreateModal(props: CitaCreateModalProps) {
           <ButtonOutline onClick={props.onClose} disabled={form.saving}>Cerrar</ButtonOutline>
           <ButtonPrimary
             onClick={() => void form.handleSubmit()}
-            disabled={form.saving || form.hasScheduleConflict}
+            disabled={form.saving || form.hasScheduleConflict || !form.hasContext}
           >
             {form.saving ? "Guardando…" : "Agendar cita"}
           </ButtonPrimary>

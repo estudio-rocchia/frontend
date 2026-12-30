@@ -205,7 +205,7 @@ export function CitaContactFields({
 }) {
   return (
     <div className="flex flex-col gap-3">
-      <FieldLabel label="Título (opcional)">
+      <FieldLabel label="Título">
         <input
           className={formInputClass}
           value={titulo}
